@@ -101,7 +101,7 @@ namespace FabledomSickness
                 if (!Exists() || WorldEventManager.Instance == null) return false;
                 WorldEventManager.Instance.TriggerEvent(Key, resetDailyCounter: false);
                 Letter = State.Sent;
-                Plugin.Log.LogInfo("[sickness] the advisors' letter about hospital beds was sent.");
+                if (Plugin.Details.Value) Plugin.Log.LogInfo("[sickness] the advisors' letter about hospital beds was sent.");
                 return true;
             }
             catch (Exception ex) { Plugin.Log.LogWarning("[sickness] sending the advisors' letter: " + ex.Message); return false; }
@@ -113,7 +113,7 @@ namespace FabledomSickness
             if (saveableWorldEvent != null && saveableWorldEvent.key == Key && Letter == State.Sent)
             {
                 Letter = State.Answered;
-                Plugin.Log.LogInfo("[sickness] the advisors' letter was answered; daily notices from here on.");
+                if (Plugin.Details.Value) Plugin.Log.LogInfo("[sickness] the advisors' letter was answered; daily notices from here on.");
             }
         }
 

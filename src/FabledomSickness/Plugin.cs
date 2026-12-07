@@ -26,7 +26,7 @@ namespace FabledomSickness
     {
         public const string Guid = "fab.fabledomsickness";
         public const string Name = "Fabledom Sickness";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
 
         internal static ManualLogSource Log;
         internal static Plugin Instance;
@@ -36,6 +36,7 @@ namespace FabledomSickness
         internal static ConfigEntry<bool> LogWaiting;
         internal static ConfigEntry<float> DebuffMultiplier;
         internal static ConfigEntry<bool> LogDaily;
+        internal static ConfigEntry<bool> Details;   // the log (2026-12-07, for the public build): off, the start-up line, warnings and errors; on, each letter and notice as it is sent
         internal static ConfigEntry<bool> WarnNoBed;
         internal static ConfigEntry<int> WarnNoBedAfterDays;
 
@@ -46,15 +47,17 @@ namespace FabledomSickness
             Enabled = Config.Bind("Sickness", "Enabled", true,
                 "Scale daily sickness with population. Off = the game's roll (at most one case a day at any size).");
             FablingsPerCasePerDay = Config.Bind("Sickness", "FablingsPerCasePerDay", 520,
-                "Expected new cases a day = population / this. 520 (Jess, 2026-10-18): a little under the game's 0.23 a day at 90 fablings, the same at 120, then climbing: about 0.8 a day at 400, 1.9 at 1,000, 4.2 at 2,200. (400 was the game's rate at 90 and 1 a day at 400.)");
+                "Expected new cases a day = population / this. 520: a little under the game's 0.23 a day at 90 fablings, the same at 120, then climbing: about 0.8 a day at 400, 1.9 at 1,000, 4.2 at 2,200. (400 was the game's rate at 90 and 1 a day at 400.)");
             MaxCasesPerDay = Config.Bind("Sickness", "MaxCasesPerDay", 12,
                 "Hard ceiling on new cases in one day, whatever the population.");
             DebuffMultiplier = Config.Bind("Sickness", "GlobalSicknessMultiplier", 1.6f,
-                "What the Global sickness debuff multiplies the expectation by. The game says double; Jess (2026-10-12) finds 2 too harsh, 1.6 it is. The in-game text is left as it is.");
-            LogWaiting = Config.Bind("Sickness", "LogWaiting", true,
-                "One log line a day per sick fabling without a bed (name, job, home, position, nearest open hospital), after LogWaitingAfterDays days sick. For finding out why someone never reaches a bed (Jess, 2026-10-18).");
+                "What the Global sickness debuff multiplies the expectation by. The game says double; 2 proved too harsh in play, so 1.6. The in-game text is left as it is.");
+            Details = Config.Bind("Logs", "Details", false,
+                "Write each letter and notice of this mod to the log as it is sent or answered. Off: the log holds the start-up line, warnings and errors. The two daily lines have their own switches (LogDaily, LogWaiting).");
+            LogWaiting = Config.Bind("Sickness", "LogWaiting", false,
+                "One log line a day per sick fabling without a bed (name, job, home, position, nearest open hospital), after LogWaitingAfterDays days sick. For finding out why someone never reaches a bed.");
             LogWaitingAfterDays = Config.Bind("Sickness", "LogWaitingAfterDays", 2, "Days sick without a bed before the line above is written.");
-            LogDaily = Config.Bind("Sickness", "LogDaily", true,
+            LogDaily = Config.Bind("Sickness", "LogDaily", false,
                 "Write one log line per day with the expectation and the cases rolled.");
 
             WarnNoBed = Config.Bind("Sickness", "WarnNoBed", true,

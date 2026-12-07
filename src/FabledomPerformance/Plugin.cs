@@ -11,17 +11,20 @@ using UnityEngine;
 namespace FabledomPerformance
 {
     // Stops the game wasting time on log spam and on a repeated failed lookup. No gameplay changes.
-    [BepInPlugin("fab.fabledomperformance", "Fabledom Performance", "0.4.0")]
+    [BepInPlugin("fab.fabledomperformance", "Fabledom Performance", "0.5.0")]
     public class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> FixGpuiLookup, QuietPathLog, MuteSpam, NoWarningStackTraces, FastLookups;
+        internal static ConfigEntry<bool> Details;   // the log (2026-12-07, for the public build): off, the start-up line, warnings and errors; on, what each part did
         internal static string[] Muted = new string[0];
         internal static long MutedCount;
 
         private void Awake()
         {
             Log = Logger;
+            Details = Config.Bind("Logs", "Details", false,
+                "Write what each part does to the log as it does it (a rest while paused beginning and ending, a walker set back on the ground, the messages muted). Off: the log holds the start-up line, warnings and errors.");
             FixGpuiLookup = Config.Bind("Performance", "FixInfluenceAreaLookup", true,
                 "Showing a building's influence area makes GPU Instancer search for a render manager that doesn't exist, " +
                 "every time, and log a warning (tens of thousands per session). Remember the miss instead.");
@@ -41,6 +44,7 @@ namespace FabledomPerformance
 
             WalkerGroundCheck.Bind(Config);
             GroundCheckCadence.Bind(Config);
+            PausedRest.Bind(Config);
 
             Muted = mutedList.Value.Split('|').Select(s => s.Trim()).Where(s => s.Length > 0).ToArray();
 
@@ -50,7 +54,7 @@ namespace FabledomPerformance
                 Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
             }
 
-            Log.LogInfo($"Garbage collector: incremental = {UnityEngine.Scripting.GarbageCollector.isIncremental}, mode = {UnityEngine.Scripting.GarbageCollector.GCMode}" +
+            if (Details.Value) Log.LogInfo($"Garbage collector: incremental = {UnityEngine.Scripting.GarbageCollector.isIncremental}, mode = {UnityEngine.Scripting.GarbageCollector.GCMode}" +
                         (UnityEngine.Scripting.GarbageCollector.isIncremental ? "" : " (add gc-max-time-slice=3 to Fabledom_Data\\boot.config to turn on incremental)"));
 
             var h = new Harmony("fab.fabledomperformance");
@@ -60,20 +64,25 @@ namespace FabledomPerformance
             h.PatchAll(typeof(WalkerGroundCheck));
             if (FastLookups.Value) h.PatchAll(typeof(FastLookups));
             h.PatchAll(typeof(GroundCheckCadence));
-            Log.LogInfo($"Fabledom Performance loaded (influence lookup fix: {FixGpuiLookup.Value}, quiet paths: {QuietPathLog.Value}, fast lookups: {FastLookups.Value}, " +
+            Log.LogInfo($"Fabledom Performance 0.5.0 loaded (influence lookup fix: {FixGpuiLookup.Value}, quiet paths: {QuietPathLog.Value}, fast lookups: {FastLookups.Value}, " +
                         $"muted messages: {(MuteSpam.Value ? Muted.Length : 0)}, warning stack traces off: {NoWarningStackTraces.Value}, " +
-                        $"walker ground check: {WalkerGroundCheck.Mode.Value} (auto above {WalkerGroundCheck.AutoAbove.Value}), ground ray every {GroundCheckCadence.EverySteps.Value} step(s)).");
+                        $"walker ground check: {WalkerGroundCheck.Mode.Value} (auto above {WalkerGroundCheck.AutoAbove.Value}), ground ray every {GroundCheckCadence.EverySteps.Value} step(s), " +
+                        $"rest while paused: {(PausedRest.Enabled.Value ? $"{PausedRest.Fps.Value} frames a second after {PausedRest.AfterSeconds.Value:0.#} s untouched" : "off")}).");
         }
 
         private void Update()
         {
             try { WalkerGroundCheck.Tick(); }
             catch (System.Exception ex) { Log.LogError("Walker ground check failed: " + ex.Message); }
+            try { PausedRest.Tick(); }
+            catch (System.Exception ex) { if (restFaults++ < 3) Log.LogWarning("Rest while paused: " + ex.Message); }
         }
 
+        private int restFaults;
         private void OnApplicationQuit()
         {
-            if (MutedCount > 0) Log.LogInfo($"Muted {MutedCount} log messages this session.");
+            try { PausedRest.AtQuit(); } catch { }
+            if (MutedCount > 0 && Details.Value) Log.LogInfo($"Muted {MutedCount} log messages this session.");
         }
     }
 

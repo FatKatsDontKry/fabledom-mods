@@ -27,7 +27,7 @@ namespace FabledomFixes
     // that fits is stored and the rest is handed to the carry fix to return rather than deleted.
     internal static class OverflowFix
     {
-        private class Pledge { public Storage To; public string Key; public int Amount; public float Until; }   // Until: a gatherer promise, kept alive by gather ticks
+        private class Pledge { public Storage To; public string Key; public int Amount; public float Until; public float Since = Time.time; public bool Said; public int InHand; }   // Until: a gatherer promise, kept alive by gather ticks
         private static readonly Dictionary<Worker, Pledge> Pledges = new Dictionary<Worker, Pledge>();
 
         private static readonly AccessTools.FieldRef<CanFindStorageWithMissingResource, Worker> MissingWorker = AccessTools.FieldRefAccess<CanFindStorageWithMissingResource, Worker>("worker");
@@ -55,7 +55,7 @@ namespace FabledomFixes
                 var w = kv.Key; var p = kv.Value;
                 if (w == null || p.To == null) { if (dead == null) dead = new List<Worker>(); dead.Add(w); continue; }
                 if (p.To != to || p.Key != key) continue;
-                if (Holds(w, p)) sum += p.Amount; else { if (dead == null) dead = new List<Worker>(); dead.Add(w); }
+                if (Holds(w, p) && !Stale(w, p)) sum += p.Amount; else { if (dead == null) dead = new List<Worker>(); dead.Add(w); }
             }
             if (dead != null) foreach (var w in dead) Pledges.Remove(w);
             return sum;
@@ -72,12 +72,37 @@ namespace FabledomFixes
             catch { return false; }
         }
 
+        // A pledge is a trip: minutes, not days. One that has stood StaleSeconds of game time is said (who, what he carries,
+        // what he is doing), and if he has none of the good in hand it is dropped, so a house is not kept waiting for a load
+        // that is not coming (log 81864aaa: "food fetch of pork for Town house cut from 5 to 0 (room 5, 5 already on its
+        // way)" with 314 pork laid by and houses lacking it; whether a pledge stood too long there the log could not say).
+        // A second load to the same shelf is caught by the backstop, so dropping one wrongly loses nothing.
+        private const float StaleSeconds = 600f;
+        private static int staleLogs;
+        private static bool Stale(Worker w, Pledge p)
+        {
+            try
+            {
+                if (p.Until > 0f || Time.time - p.Since < StaleSeconds) return false;
+                bool inHand = w.storage != null && w.storage.GetResourceStored(p.Key) > 0;
+                if (!p.Said && staleLogs++ < 12)
+                {
+                    p.Said = true;
+                    string tasks = "?"; try { var bt = w.unit != null && w.unit.btc != null ? w.unit.btc.current : null; var act = bt != null ? bt.GetActiveTasks() : null; tasks = act == null || act.Count == 0 ? "no task" : string.Join(" > ", act.Select(t => t.GetType().Name)); } catch { }
+                    string res = w.resourceReservations != null ? string.Join(", ", w.resourceReservations.Where(r => r != null).Select(r => r.amount + " " + r.key)) : "";
+                    Plugin.Log.LogWarning($"[overflow] {w.name} ({w.GetProfessionKey()}) has pledged {p.Amount} {p.Key} to {p.To.name} for {Time.time - p.Since:0} s: in hand {(inHand ? "some" : "none")}, reserved [{res}], doing {tasks}. {(inHand ? "Kept: he carries it." : "Dropped: the shelf is free for another load.")}");
+                }
+                return !inHand;
+            }
+            catch { return false; }
+        }
+
         internal static int NetRoom(Storage to, string key) => to == null ? 0 : to.GetRemainingCapacity(key) - Incoming(to, key);
 
         private static void Pledge_(Worker w, Storage to, string key, int amount)
         {
             if (w == null || to == null || amount <= 0) { if (w != null) Pledges.Remove(w); return; }
-            Pledges[w] = new Pledge { To = to, Key = key, Amount = amount };
+            Pledges[w] = new Pledge { To = to, Key = key, Amount = amount, InHand = w.storage != null ? w.storage.GetResourceStored(key) : 0 };   // InHand: for WhyFull, cut with it
         }
 
         internal static void Release(Worker w) { if (w != null) Pledges.Remove(w); }
@@ -219,6 +244,7 @@ namespace FabledomFixes
                 var w = go != null ? go.GetComponent<Worker>() : null;
                 if (to == null || w == null) return;
                 string key = __instance.resourceData.key;
+                if (to.GetResourceCapacityAmount(key) <= 0) return;   // a store that never holds the key is not this guard's business (the Rivals truffle farmer's wood check, 2026-11-07)
                 int room = RoomForMe(w, to, key);
                 if (room < Mathf.Max(1, __instance.amount)) { __result = TaskStatus.Failure; return; }
                 // promise the load I am about to fetch, so the next worker through this gate sees less room
@@ -236,7 +262,7 @@ namespace FabledomFixes
             Storage to = null;
             if (Pledges.TryGetValue(w, out var mine) && mine.Key == key) to = mine.To;
             if (to == null) to = w.workPlace != null ? w.workPlace.storage : null;
-            if (to == null) return false;
+            if (to == null || to.GetResourceCapacityAmount(key) <= 0) return false;   // as the gate: a store without the key is left alone
             int carried = w.storage != null ? w.storage.GetResourceStored(key) : 0;
             int room = RoomForMe(w, to, key);
             Pledges[w] = new Pledge { To = to, Key = key, Amount = Mathf.Max(carried, Mathf.Min(room, carried + 1)), Until = Time.time + PromiseSeconds };
@@ -290,29 +316,104 @@ namespace FabledomFixes
         // --- 3. the backstop: what does not fit is returned, not deleted -----------------------------
 
         private static Worker overflowWorker; private static string overflowKey; private static int overflowAmount; private static Storage overflowStore;
+        private static int overflowPledged; private static string overflowWhy;
+        // for WhyFull, cut with it: who last set a good down in a house, and what this stash brings to one
+        private static readonly Dictionary<string, (Worker who, string job, int amount, float at)> LastIn = new Dictionary<string, (Worker who, string job, int amount, float at)>();
+        private static Storage stashStore; private static string stashKey; private static int stashHad;
 
         [HarmonyPatch(typeof(StashResource), nameof(StashResource.OnStart)), HarmonyPrefix, HarmonyPriority(Priority.High)]
         private static void BeforeStash(StashResource __instance)
         {
-            overflowWorker = null;
+            overflowWorker = null; stashStore = null;
             try
             {
                 var worker = StashWorker(__instance);
                 var target = __instance.storage != null ? __instance.storage.Value : null;
-                if (worker == null || target == null) return;
+                if (worker == null || target == null) { NoStore(worker, target); return; }
                 var construction = target.GetComponent<Constructable>();
                 if (construction != null && construction.isUnderConstruction) return;   // building sites take everything
                 var store = target.GetComponent<Storage>() ?? target.GetComponentInParent<Storage>();
+                if (store == null) NoStore(worker, target);   // a finished site with no store throws too (log 9c8a61d9: 5 iron from the Embassy)
                 var carry = worker.storage.GetFirstStoredResource();
                 if (store == null || carry == null || carry.amount <= 0) return;
+                if (store.GetComponent<Housing>() != null) { stashStore = store; stashKey = carry.key; stashHad = carry.amount; }
                 int room = Mathf.Max(0, store.GetRemainingCapacity(carry.key));
                 if (room >= carry.amount) return;
                 int over = carry.amount - room;
+                // read now, with the load still in his hands: once it is returned his pledge no longer counts
+                overflowPledged = Incoming(store, carry.key);
+                overflowWhy = Plugin.VerboseOverflowLog.Value ? WhyFull(worker, store, carry.key, carry.amount, room) : "";
                 // keep the overflow aside so the game stores only what fits
                 worker.storage.Remove(carry.key, over, alterGlobalStorage: false);
                 overflowWorker = worker; overflowKey = carry.key; overflowAmount = over; overflowStore = store;
             }
             catch (Exception ex) { Plugin.Log.LogWarning("[overflow] before stash: " + ex.Message); overflowWorker = null; }
+        }
+
+        // The game's stash step throws (its own catch logs "Error stashing resource: NullReferenceException", twice in the log of
+        // 2026-11-08, with no word of whose) when its storage target is gone or has no Storage; this names the worker, a few times.
+        private static int noStoreLogs;
+        private static void NoStore(Worker worker, GameObject target)
+        {
+            if (noStoreLogs++ >= 5) return;
+            try
+            {
+                string who = worker != null ? $"{worker.name} ({worker.GetProfessionKey()})" : "(no worker)";
+                var carry = worker != null && worker.storage != null ? worker.storage.GetFirstStoredResource() : null;
+                string load = carry != null ? $"{carry.amount} {carry.key}" : "nothing";
+                string where = target == null ? "no target (the storage reference is empty)" : $"target '{target.name}' at {target.transform.position:F0} with no Storage on it or above it{(target.GetComponent<Constructable>() != null ? " (a building site that is no longer being built)" : " and no building site")}";
+                var wp = worker != null && worker.workPlace != null && worker.workPlace.worldObject != null ? worker.workPlace.worldObject.name : "none";
+                Plugin.Log.LogWarning($"[overflow] A stash with nowhere to put it: {who} carrying {load}, {where}; workplace {wp}. The game's own stash step will throw here.");
+            }
+            catch (Exception ex) { Plugin.Log.LogWarning("[overflow] A stash with nowhere to put it (unreadable): " + ex.Message); }
+        }
+
+        // A load that does not fit where it was fetched for (Jess, 2026-12-03: "look into the coal trips"; 73 times in the
+        // logs a head of condominium came to a Town house with 1 to 5 coal and no room, the load sized by that step for the
+        // room there was). Log 119d8708: the errand's step read coal for that very house, so the Tailor's garment errand
+        // had not moved it. And in forty logs, some of them 100 to 200 days long, every one of these lines falls before
+        // the third day's turn after the load: it is something the load leaves behind. A reading: coal in a head's hands
+        // from before the save, which rides on top of his next load, sized for the house's room. So, twelve times a
+        // session and read before the stash, with the load still in his hands: what he came with against the room, the
+        // store, his pledge, the house's "being delivered" marks, what his errand's step reads. Lines only; cut when the
+        // cause is known. (Until 2026-12-03 this was read after the load was returned, when his pledge had already
+        // lapsed: its "0 pledged" and "pledged to no store" said nothing.) Log 43290a1f: a head of condominium comes with
+        // the 3 he pledged a minute or two before, to a house that holds 4 or 5 by then: another has filled it, and who
+        // is not said; a head of household comes with 6 and a pledge of 3. So also: who last set the good down in this
+        // house and how long ago (LastIn), and what he held when he pledged (Pledge.InHand).
+        private static int whyLogs;
+        private static string Id(Storage st) { try { var g = st != null && st.worldObject != null ? st.worldObject.guid : null; return string.IsNullOrEmpty(g) ? "no id" : g.Length > 8 ? g.Substring(0, 8) : g; } catch { return "no id"; } }
+        private static string WhyFull(Worker worker, Storage store, string key, int carried, int room)
+        {
+            if (whyLogs >= 12) return "";
+            whyLogs++;
+            try
+            {
+                string here = $" He came with {carried} {key} to room for {room}: this store ({Id(store)}) held {store.GetResourceStored(key)} of {store.GetResourceCapacityAmount(key)}";
+                string pledged = "; the load was pledged to no store";
+                if (Pledges.TryGetValue(worker, out var p) && p.To != null)
+                    pledged = p.To == store ? $"; the load was pledged to this very store ({p.Amount} {p.Key}, {Time.time - p.Since:0} s ago, with {p.InHand} already in his hands then)" : $"; the load was PLEDGED TO ANOTHER store, {p.To.name} ({Id(p.To)}), which holds {p.To.GetResourceStored(p.Key)} of {p.To.GetResourceCapacityAmount(p.Key)} {p.Key} ({p.Amount} {p.Key}, {Time.time - p.Since:0} s ago)";
+                string marks = "";
+                var house = store.GetComponent<Housing>();
+                if (house != null) marks = $"; the house's deliveries marked: {(house.resourcesBeingDelivered != null && house.resourcesBeingDelivered.Count > 0 ? string.Join(", ", house.resourcesBeingDelivered) : "none")}";
+                string last = $"; nobody has set {key} down here this session";
+                if (LastIn.TryGetValue(store.GetInstanceID() + "|" + key, out var li))
+                    last = $"; the last to set {key} down here: {li.amount} by {(li.who == null ? "one who is gone" : li.who == worker ? "THIS SAME MAN" : "another " + li.job + (li.who.workPlace != null && li.who.workPlace == worker.workPlace ? " OF THE SAME WORKPLACE" : " of another workplace"))}, {Time.time - li.at:0} s ago";
+                marks += last;
+                string steps = "";
+                var bt = worker.unit != null && worker.unit.btc != null ? worker.unit.btc.current : null;
+                var finds = bt != null ? bt.FindTasks<CanFindStorageWithResource>() : null;
+                if (finds != null)
+                    foreach (var t in finds)
+                    {
+                        if (t == null || t.origin == null || t.origin.Name != "housing") continue;
+                        var at = t.origin.Value != null ? t.origin.Value.GetComponent<Storage>() : null;
+                        steps = $"; his errand's search step reads '{(t.resourceData != null ? t.resourceData.key : "nothing")}' (at least {t.minAmount}) for {(at == null ? "no house" : at == store ? "this store" : "ANOTHER store (" + Id(at) + ")")}";
+                        break;
+                    }
+                return here + pledged + marks + steps + ".";
+            }
+            catch (Exception ex) { return " (why could not be read: " + ex.Message + ")"; }
         }
 
         [HarmonyPatch(typeof(StashResource), nameof(StashResource.OnStart)), HarmonyPostfix, HarmonyPriority(Priority.High)]
@@ -321,13 +422,18 @@ namespace FabledomFixes
             try
             {
                 var worker = StashWorker(__instance);
+                if (stashStore != null && worker != null)
+                {
+                    int put = stashHad - (overflowWorker == worker ? overflowAmount : 0);
+                    if (put > 0) LastIn[stashStore.GetInstanceID() + "|" + stashKey] = (worker, worker.GetProfessionKey(), put, Time.time);
+                }
                 if (overflowWorker != null && overflowWorker == worker)
                 {
                     worker.storage.Store(overflowKey, overflowAmount, alterGlobalStorage: false);
                     int lost = CarryFix.ReturnCarry(worker, "store full", logLoss: false);
                     if (lost > 0) CountLoss(overflowKey, lost, overflowStore.name.Replace("(Clone)", ""));
                     else if (Plugin.VerboseOverflowLog.Value)
-                        Plugin.Log.LogInfo($"[overflow] {worker.name} ({worker.GetProfessionKey()}): {overflowAmount} {overflowKey} did not fit in {overflowStore.name} ({Incoming(overflowStore, overflowKey)} pledged); returned elsewhere.");
+                        Plugin.Log.LogInfo($"[overflow] {worker.name} ({worker.GetProfessionKey()}): {overflowAmount} {overflowKey} did not fit in {overflowStore.name} ({overflowPledged} pledged); returned elsewhere.{overflowWhy}");
                 }
                 Release(worker);
             }

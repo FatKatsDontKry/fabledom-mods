@@ -2,9 +2,11 @@
   <PropertyGroup>
     <AssemblyName>FabledomFixes</AssemblyName>
     <RootNamespace>FabledomFixes</RootNamespace>
-    <Version>0.5.1</Version>
+    <Version>0.6.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="$(ManagedDir)\UnityEngine.JSONSerializeModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(ManagedDir)\BehaviorDesigner.Runtime.dll" Private="false" />
     <Reference Include="$(ManagedDir)\Unity.Localization.dll" Private="false" />
     <Reference Include="$(ManagedDir)\AstarPathfindingProject.dll" Private="false" />

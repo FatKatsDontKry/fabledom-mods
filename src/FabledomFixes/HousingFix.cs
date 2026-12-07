@@ -64,14 +64,35 @@ namespace FabledomFixes
                     if (r.housing.residents != null && r.housing.residents.Contains(r)) continue;
                     var wrong = r.housing;
                     r.housing = null;
-                    var home = Housing.GetFirstAvailable(w.fablingClass);
+                    // A house the game calls available can still be full: its count of beds kept for newcomers stood under
+                    // nought (log 818ef56c: Jacob Ward "moved" into the same full Town house at every patrol, the game's
+                    // "Tried to add resident ... to full housing" each time). So the bed is counted here, and a move the
+                    // house did not take leaves him homeless, as the game has it, for the next house with room to take in.
+                    var home = FirstWithABed(w.fablingClass);
                     r.AddToHousing(home, false);
+                    bool taken = home != null && home.residents != null && home.residents.Contains(r);
+                    if (home != null && !taken) { r.housing = null; r.AddToHousing(null, false); }
                     fixedCount++;
-                    Plugin.Log.LogWarning($"[housing] {Name(r)} ({w.fablingClass}) thought they lived at {wrong.name}, which is full; " + (home != null ? $"moved to {home.name}." : "no house has room, now homeless.") + $" ({when})");
+                    Plugin.Log.LogWarning($"[housing] {Name(r)} ({w.fablingClass}) thought they lived at {wrong.name}, which is full; " + (taken ? $"moved to {home.name}." : home != null ? $"{home.name} would not take them; now homeless." : "no house has a free bed, now homeless.") + $" ({when})");
                 }
             }
             catch (System.Exception ex) { Plugin.Log.LogWarning("[housing] sweep: " + ex.Message); }
             return fixedCount;
+        }
+
+        // The first finished house of the class with a bed nobody holds. A count of kept beds under nought is put back to
+        // nought on the way (the game only ever takes from it as a newcomer arrives; how it got under is not known).
+        private static Housing FirstWithABed(FablingClass fablingClass)
+        {
+            Housing found = null;
+            foreach (var h in Housing.Instances)
+            {
+                if (h == null || h.residents == null || h.gridObject == null || h.gridObject.wo == null || h.gridObject.wo.data == null) continue;
+                if (h.reservedBeds < 0) { Plugin.Log.LogWarning($"[housing] {h.name} kept {h.reservedBeds} bed(s) for newcomers, which made it look free when full; put back to 0."); h.reservedBeds = 0; }
+                if (found != null || h.gridObject.wo.data.residentClass != fablingClass) continue;
+                if (h.IsAvailable() && h.residents.Count < h.GetTotalCapacity()) found = h;
+            }
+            return found;
         }
 
         private static string Name(Resident r)

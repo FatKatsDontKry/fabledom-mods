@@ -1,26 +1,21 @@
 """Build a release zip for one of the packages, from the files the game actually runs (the deployed plugin and
 icons), checked against the build output and the source icons so nothing stale ships.
 
-Usage:  python package_release.py luxuries
+Usage:  python package_release.py fixes
 Writes mods/release/<package folder>/<zip name>-<version>.zip and lists what went in."""
 import hashlib, io, os, re, sys, zipfile
 
 MODS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLUGINS = r"C:\Program Files (x86)\Steam\steamapps\common\Fabledom\BepInEx\plugins"
 PACKAGES = {
-    "luxuries": dict(
-        folder="Luxuries - Food and Finery", zipname="Luxuries-Food-and-Finery",
-        dll="FabledomTailor.dll", project="FabledomTailor",
-        icons=["tailor_albedo.png", "tailor_normal.png", "tailor_roughness.png", "tailor_emission.png", "tailor_fabric.png", "tailor_icon.png",
-               "confectionery_albedo.png", "confectionery_normal.png", "confectionery_roughness.png", "confectionery_emission.png", "confectionery_icon.png",
-               "nogarments.png", "hungrysheep.png"],
-        icon_sources={"confectionery_": os.path.join(MODS, "tools", "icons", "confectionery")},
-    ),
+    # "luxuries" (FabledomTailor.dll) was a package until 2026-12-06: the Luxuries are a part of Rivals now and are no
+    # longer offered alone (the icons it shipped: tailor_*.png, confectionery_*.png, nogarments.png, hungrysheep.png,
+    # which a Rivals package will have to carry).
     "fixes": dict(
-        folder="Fixes and Letters", zipname="Fixes-and-Letters",
+        folder="Fixes", zipname="Fabledom-Fixes",   # "Fixes and Letters" / "Fixes-and-Letters" until 0.5.1
         dll="FabledomFixes.dll", project="FabledomFixes",
         # the other three DLLs in the download, each checked against its own build the same way
-        more_dlls=[("FabledomLetters.dll", "FabledomLetters"), ("FabledomPerformance.dll", "FabledomPerformance"), ("FabledomSickness.dll", "FabledomSickness")],
+        more_dlls=[("FabledomPerformance.dll", "FabledomPerformance"), ("FabledomSickness.dll", "FabledomSickness")],   # Letters left the public zip on 2026-12-06 (a part of Rivals)
         icons=[], icon_sources={},
     ),
 }
@@ -72,4 +67,4 @@ def main(name):
 
 
 if __name__ == "__main__":
-    for name in (sys.argv[1:] or ["luxuries"]): main(name)
+    for name in (sys.argv[1:] or ["fixes"]): main(name)

@@ -18,10 +18,16 @@ namespace FabledomFixes
     // made again on load for a site saved as prioritised, before the labourers' reservations are resolved,
     // with the same stable identity, so a labourer who held it keeps it. Turning priority off removes the extra
     // spots that are free; one still held is removed once its labourer lets go.
+    //
+    // 2026-11-23, Jess: first "let's take the extra spot off prioritized buildings please" (the guild's laborers hold
+    // every spot of a ticked site that has nothing to fetch, and an extra spot is one more held), then: "Actually, add 1
+    // extra spot to priority buildings that ONLY have 1 spot." So: one extra spot, and only for a site that has a single
+    // construction spot of its own; a site with two or more gets none. The count setting is gone.
     [HarmonyPatch]
     internal static class PrioritySpots
     {
         private const string Mark = " (priority spot ";
+        private static int passedOver;
 
         private static UnitWaypoint Template(Constructable c)
         {
@@ -40,7 +46,13 @@ namespace FabledomFixes
                 var template = Template(c);
                 if (template == null) return;
                 var list = c.unitWaypoints.unitWaypoints.ToList();
-                int extra = Mathf.Clamp(Plugin.PriorityExtraSpots.Value, 0, 6);
+                int own = list.Count(w => w != null && w.type == UnitWaypoint.Type.CONSTRUCTION && !w.gameObject.name.Contains(Mark));
+                if (own != 1)
+                {
+                    if (passedOver++ < 4) if (Plugin.Details.Value) Plugin.Log.LogInfo($"[priority] {c.worldObject?.data?.name ?? c.name} has {own} construction spots of its own: no extra spot (only a one-spot site gets one).");
+                    return;
+                }
+                const int extra = 1;
                 int made = 0;
                 for (int i = 1; i <= extra; i++)
                 {
@@ -58,7 +70,7 @@ namespace FabledomFixes
                 if (made > 0)
                 {
                     c.unitWaypoints.unitWaypoints = list.ToArray();
-                    Plugin.Log.LogInfo($"[priority] {c.worldObject?.data?.name ?? c.name}: {made} extra construction spot{(made == 1 ? "" : "s")} added ({list.Count(w => w != null && w.type == UnitWaypoint.Type.CONSTRUCTION)} in all).");
+                    if (Plugin.Details.Value) Plugin.Log.LogInfo($"[priority] {c.worldObject?.data?.name ?? c.name}: {made} extra construction spot{(made == 1 ? "" : "s")} added ({list.Count(w => w != null && w.type == UnitWaypoint.Type.CONSTRUCTION)} in all).");
                 }
             }
             catch (System.Exception ex) { Plugin.Log.LogWarning("[priority] adding spots: " + ex.Message); }
@@ -80,7 +92,7 @@ namespace FabledomFixes
                 if (removed > 0)
                 {
                     ws.unitWaypoints = keep.ToArray();
-                    Plugin.Log.LogInfo($"[priority] {c.worldObject?.data?.name ?? c.name}: {removed} extra spot{(removed == 1 ? "" : "s")} removed.");
+                    if (Plugin.Details.Value) Plugin.Log.LogInfo($"[priority] {c.worldObject?.data?.name ?? c.name}: {removed} extra spot{(removed == 1 ? "" : "s")} removed.");
                 }
             }
             catch (System.Exception ex) { Plugin.Log.LogWarning("[priority] removing spots: " + ex.Message); }

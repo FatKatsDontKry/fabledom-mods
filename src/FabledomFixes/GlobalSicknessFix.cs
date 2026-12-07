@@ -18,6 +18,8 @@ namespace FabledomFixes
         private static readonly FieldInfo RiskField =
             AccessTools.Field(typeof(KingdomConfig), nameof(KingdomConfig.baseRiskOfSickness));
 
+        private static bool said;
+
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             var code = new List<CodeInstruction>(instructions);
@@ -42,7 +44,7 @@ namespace FabledomFixes
             code.RemoveRange(start, 3);
             code.Insert(start, loadLocal);
 
-            Plugin.Log.LogInfo("DailySickness patched: Global sickness debuff now doubles the risk.");
+            if (!said) { said = true; if (Plugin.Details.Value) Plugin.Log.LogInfo("DailySickness patched: Global sickness debuff now doubles the risk."); }   // Harmony runs this again whenever another plugin patches the same method
             return code;
         }
 

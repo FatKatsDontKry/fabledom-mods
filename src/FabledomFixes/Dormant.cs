@@ -75,7 +75,7 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
             Enabled = config.Bind("Dormant", "Enabled", true,
                 "Put unemployed fablings outside the ambient pool to sleep inside their homes. They keep eating from the house " +
                 "and wake when hired, sick, sent on a mission or when the camera comes near. Off = the game's behaviour.");
-            AmbientCount = config.Bind("Dormant", "AmbientCount", 100,
+            AmbientCount = config.Bind("Dormant", "AmbientCount", 30,
                 "How many unemployed fablings nearest the camera stay fully simulated (wandering, sitting, chatting).");
             SettleSeconds = config.Bind("Dormant", "CameraSettleSeconds", 2f,
                 "Only re-pick the pool when the camera has moved less than CameraSettleDistance in this many seconds, so panning doesn't churn it (a slow follow still counts as settled).");
@@ -118,7 +118,10 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
             if (!warnedNoPool && loadedAt > 0f && now - loadedAt > 60f && dormant.Count == 0 && toSleep.Count == 0)
             {
                 warnedNoPool = true;
-                Plugin.Log.LogWarning($"[dormant] a minute after load and nobody is asleep: camera {(camera == null ? "not found" : settled ? "settled" : "still moving")}, pool check pending.");
+                int idle = 0; try { idle = Worker.GetUnemployedCount(); } catch { }
+                // only with more unemployed than the ambient pool keeps awake on purpose: a kingdom where all work, or with two
+                // idlers of a pool of thirty, has nobody to put to sleep and warned at every load (logs ad0859fe, 367565f0)
+                if (idle > AmbientCount.Value) Plugin.Log.LogWarning($"[dormant] a minute after load and nobody is asleep, with {idle} unemployed: camera {(camera == null ? "not found" : settled ? "settled" : "still moving")}, pool check pending.");
             }
             if (camera != null && settled && now >= nextReselect)
             {
@@ -223,7 +226,7 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
                     // the game re-enabled the tree behind our back (e.g. the load sequence): a dormant fabling's tree stays stopped
                     if (u.btc != null && u.btc.current != null && u.btc.current.ExecutionStatus == TaskStatus.Running)
                     {
-                        try { u.btc.current.DisableBehavior(false); if (u.reserver != null) { u.reserver.ClearAllActive(); u.reserver.ClearAllPrevious(); } }
+                        try { LetGo(w); u.btc.current.DisableBehavior(false); if (u.reserver != null) { u.reserver.ClearAllActive(); u.reserver.ClearAllPrevious(); } }
                         catch (Exception ex) { Plugin.Log.LogWarning($"[dormant] re-stopping {Name(u)}: {ex.Message}"); }
                     }
                 }
@@ -273,6 +276,35 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
 
         // ---- transitions ----------------------------------------------------------------------------------------
 
+        // A fabling's promises are let go before his tree is ended, each as it was made: the kingdom's count is told only
+        // of a promise it was told of. Ending the tree first ran the fetch branch's own ending
+        // (ResetResourceReservationOnEnd), which tells the count of every promise let go, so a meal promised at his home's
+        // shelf, of which the count never knew, was "given back" to it: one unit more in the count than any store held, each
+        // time (the ledger, log cd560084, 2026-12-01: "homegrown ... 4 time(s) ... a promise ended at Homestead, which does
+        // NOT give it out (the count told), called by ... ResetResourceReservationOnEnd.Decorate < ... DisableBehavior").
+        private static int letGoLogs;
+        private static void LetGo(Worker w)
+        {
+            try
+            {
+                if (w == null || w.resourceReservations == null || w.resourceReservations.Count == 0) return;
+                int told = 0, untold = 0;
+                foreach (var r in w.resourceReservations.ToArray())
+                {
+                    if (r == null || r.storage == null) continue;
+                    try
+                    {
+                        bool going = r.storage.gridObject != null && r.storage.gridObject.destroyable != null && r.storage.gridObject.destroyable.isBeingDestroyed;
+                        if (!going) { r.storage.ClearReserve(r.key, r.amount, r.alterGlobal); if (r.alterGlobal) told += r.amount; else untold += r.amount; }
+                    }
+                    catch { }
+                }
+                w.resourceReservations.Clear();
+                if (letGoLogs++ < 4) if (Plugin.Details.Value) Plugin.Log.LogInfo($"[dormant] a fabling's promises let go before his tree is ended: {untold} unit(s) the count never knew of (left out of it), {told} it did (given back to it).");
+            }
+            catch (Exception ex) { Plugin.Log.LogWarning("[dormant] letting promises go: " + ex.Message); }
+        }
+
         private static void Sleep(Unit u)
         {
             var w = u.worker;
@@ -282,6 +314,7 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
                 try { w.ResetPartner(); } catch { }
                 // Full stop, never pause: pause=false is what reaches DestroyBehavior and runs the tasks' OnEnd cleanup.
                 // (The no-argument DisableBehavior uses the prefab's pauseWhenDisabled flag, which we can't see.)
+                LetGo(w);   // before the tree ends: its own ending would let the promises go with the count told
                 if (u.btc != null && u.btc.current != null) u.btc.current.DisableBehavior(false);
                 if (u.reserver != null) { u.reserver.ClearAllActive(); u.reserver.ClearAllPrevious(); }
                 w.ClearResourceReservations(alterGlobal: false);
@@ -319,7 +352,7 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
             wakeReasons.TryGetValue(reason, out int k);
             wakeReasons[reason] = k + 1;
             // Rare wakes are worth a line each (camera wakes are routine and only counted).
-            if (reason != "camera") Plugin.Log.LogInfo($"[dormant] woke {Name(u)} ({reason}) at {u.transform.position:F0}");
+            if (reason != "camera") if (Plugin.Details.Value) Plugin.Log.LogInfo($"[dormant] woke {Name(u)} ({reason}) at {u.transform.position:F0}");
         }
 
         private static void WakeIfDormant(Unit u, string reason)
@@ -448,6 +481,7 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
                 }
                 try
                 {
+                    LetGo(w);   // before the tree ends: its own ending would let the promises go with the count told
                     if (u.btc != null && u.btc.current != null) u.btc.current.DisableBehavior(false);
                     if (u.reserver != null) { u.reserver.ClearAllActive(); u.reserver.ClearAllPrevious(); }
                     w.ClearResourceReservations(alterGlobal: false);
@@ -458,7 +492,7 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
                 }
                 catch (Exception ex) { Plugin.Log.LogWarning($"[dormant] adopt {Name(u)}: {ex.Message}"); }
             }
-            Plugin.Log.LogInfo($"[dormant] after load: save listed {ours.Count} dormant fablings; {adopted} re-adopted, {released} released (feature {(Enabled.Value ? "on" : "off")}).");
+            if (Plugin.Details.Value) Plugin.Log.LogInfo($"[dormant] after load: save listed {ours.Count} dormant fablings; {adopted} re-adopted, {released} released (feature {(Enabled.Value ? "on" : "off")}).");
         }
 
         // ---- wake triggers from the game -----------------------------------------------------------------------------
@@ -481,6 +515,10 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
         [HarmonyPatch(typeof(Health), nameof(Health.Die)), HarmonyPrefix]
         private static void BeforeDie(Health __instance)
         {
+            // A Health whose object is already gone (log ad0859fe: a thing under an attachment had died before the hub's
+            // placement was confirmed, and Placeable.DestroyRemovableWorldObjects called Die on it again). The game's Die
+            // does nothing for the dead; GetComponent on it throws, and a throw here stopped the placement's clearing.
+            if (__instance == null) return;
             var u = __instance.GetComponent<Unit>();
             if (u != null) WakeIfDormant(u, "died");   // the tree's own death branch must run
         }
@@ -504,6 +542,8 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
         internal static void LogStats()
         {
             if (!Enabled.Value && dormant.Count == 0) return;
+            // nobody asleep and nothing done since the last look: no line (a small kingdom wrote this one a minute, all noughts)
+            if (dormant.Count == 0 && slept == 0 && woken == 0 && fedMeals == 0 && toSleep.Count == 0 && toWake.Count == 0) return;
             string reasons = "";
             foreach (var kv in wakeReasons) reasons += $" {kv.Key}={kv.Value}";
             bool feast = false;

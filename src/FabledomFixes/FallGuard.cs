@@ -125,10 +125,65 @@ namespace FabledomFixes
                 var unit = __instance.GetComponent<Unit>();
                 if (unit == null) return true;   // animals and others: leave the game to it
                 if (JumpLogged.Add(__instance.GetInstanceID()))
-                    Plugin.Log.LogWarning($"[falls] Agent move to {nextPosition} REFUSED for {Who(__instance.gameObject)} at {here}; tasks: {ActiveTasks(__instance.gameObject)}");
+                    Plugin.Log.LogWarning($"[falls] Agent move to {nextPosition} REFUSED for {Who(__instance.gameObject)} at {here}; tasks: {ActiveTasks(__instance.gameObject)}; going to {Reservation(unit)}");
                 return false;
             }
             catch (System.Exception ex) { Plugin.Log.LogWarning("[falls] Agent move guard: " + ex.Message); return true; }
+        }
+
+        // Where the falls come from (found 2026-11-30, log 747f5791: the hero "stood at height -5; the walking map's square
+        // there is at 0"). AstarAgent.TeleportWithRaycastHeight sets a unit down by a ray cast from the destination point
+        // ITSELF, downward, and what the game passes as the ray's layer mask is read as its length (Physics.Raycast(point,
+        // down, out hit, (int)groundLayer): every layer, as far as the mask's number). A destination on the ground or a
+        // hair under it (a building's entry, a hill's top) starts the ray below the surface, which it never meets; the
+        // first thing under it answers instead, some five units down, and the unit is set there. With its walking off (a
+        // mission's party gone inside, a sleeper of ours, the hero of that log) it stays; the moment the walking comes on
+        // its own ray down finds no ground and it falls, and a hundred units under every square the pathfinder's empty
+        // answer puts it at the map's origin ("was at (0.00, -80.85, 0.00)", 53 times in the logs; "Fighter fell below
+        // map"). Every setting-down goes through here: Unit.Spawn, a mission's send, a hero raised, the game's own fall
+        // guard, and ours (the sleepers, the soldiers' barracks, this file's rescues).
+        // The ground is asked for properly: a ray from well above the point, at the ground's own layers, checked against
+        // the walking map's square there; where the two disagree, or the ray finds nothing, the square's height stands.
+        private static readonly AccessTools.FieldRef<AstarAgent, LayerMask> GroundOf = AccessTools.FieldRefAccess<AstarAgent, LayerMask>("groundLayer");
+        private static int groundLogs;
+        [HarmonyPatch(typeof(AstarAgent), nameof(AstarAgent.TeleportWithRaycastHeight)), HarmonyPrefix]
+        private static bool GroundFromAbove(AstarAgent __instance, Vector3 destination)
+        {
+            try
+            {
+                if (__instance == null || __instance.agent == null) return true;
+                int mask = GroundOf(__instance);
+                RaycastHit hit = default(RaycastHit);   // declared apart: a local given out inside an && is not counted as set afterwards
+                bool ray = mask != 0 && Physics.Raycast(destination + Vector3.up * 60f, Vector3.down, out hit, 400f, mask, QueryTriggerInteraction.Ignore);
+                bool square = false; float squareY = 0f;
+                try
+                {
+                    if (AstarPath.active != null)
+                    {
+                        var nn = AstarPath.active.GetNearest(destination, Pathfinding.NNConstraint.None);
+                        if (nn.node != null) { square = true; squareY = nn.position.y; }
+                    }
+                }
+                catch { }
+                float y; string by;
+                if (ray && (!square || Mathf.Abs(hit.point.y - squareY) <= 3f)) { y = hit.point.y; by = "the ground under a ray from above"; }
+                else if (square) { y = squareY; by = ray ? $"the walking map's square (the ray from above met something at {hit.point.y:0.#})" : "the walking map's square (the ray from above met no ground)"; }
+                else return true;   // nothing to go by: the game's own way
+                if (groundLogs < 8)
+                {
+                    float game = destination.y;
+                    try { if (Physics.Raycast(destination, Vector3.down, out var theirs, mask)) game = theirs.point.y; } catch { }
+                    if (Mathf.Abs(game - y) > 1f)
+                    {
+                        groundLogs++;
+                        if (Plugin.Details.Value) Plugin.Log.LogInfo($"[falls] setting {Who(__instance.gameObject)} down at ({destination.x:0}, {destination.z:0}): the game's own ray, cast from the point itself (height {destination.y:0.#}), would have set it at height {game:0.#}; set at {y:0.#}, by {by}.");
+                    }
+                }
+                destination.y = y;
+                __instance.agent.Teleport(destination);
+                return false;
+            }
+            catch (System.Exception ex) { if (groundLogs++ < 8) Plugin.Log.LogWarning("[falls] setting a unit down: " + ex.Message); return true; }
         }
 
         [HarmonyPatch(typeof(Pathfinding.AIBase), nameof(Pathfinding.AIBase.Teleport)), HarmonyPrefix]
@@ -153,6 +208,20 @@ namespace FabledomFixes
         }
 
         // The names of the unit's running behaviour-tree tasks, for the log.
+        // Where the unit was headed: its reserved spot, the building it belongs to and where that spot is (the log of
+        // 2026-11-08: three laborers at the origin under the ground, seeking a spot at the origin; whose spot was not said).
+        private static string Reservation(Unit unit)
+        {
+            try
+            {
+                var wp = unit != null && unit.reserver != null ? unit.reserver.mainReservation : null;
+                if (wp == null) return "no reserved spot";
+                string owner = wp.parentWo != null ? wp.parentWo.name : (wp.transform.parent != null ? "'" + wp.transform.parent.name + "' (no world object above it)" : "nothing (an orphan spot)");
+                return $"spot '{wp.name}' ({wp.type}) of {owner} at {wp.transform.position:F0}";
+            }
+            catch (System.Exception ex) { return "(reservation unreadable: " + ex.Message + ")"; }
+        }
+
         private static string ActiveTasks(GameObject go)
         {
             try
@@ -208,7 +277,7 @@ namespace FabledomFixes
                     if (ai == null) continue;
                     ai.TeleportWithRaycastHeight(target + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f)));
                     n++;
-                    Plugin.Log.LogWarning($"[falls] {Who(unit.gameObject)} was at {p} ({when}); put back at {where}.");
+                    Plugin.Log.LogWarning($"[falls] {Who(unit.gameObject)} was at {p} ({when}); put back at {where}. It was going to {Reservation(unit)}; tasks: {ActiveTasks(unit.gameObject)}.");
                 }
             }
             catch (System.Exception ex) { Plugin.Log.LogWarning("[falls] Sweep: " + ex.Message); }

@@ -62,7 +62,7 @@ namespace FabledomSickness
                 q.isNobilityReward = true; q.reward = 10;
                 q.hasDeadline = true; q.deadline = 90; q.deadlineMissedEffect = -10;
                 q.focusRingKeys = new List<string>();
-                q.tasks = new List<QuestTask> { new QuestTask { isConstruction = true, constructionData = hospital, requiredProgress = 1, description = Text.Make("Build a Hospital"), help = Text.Make(""), additionalValues = new List<string>() } };
+                q.tasks = new List<QuestTask> { new QuestTask { isConstruction = true, constructionData = hospital, requiredProgress = 1, description = Text.Make("Build a <style=\"hl-o-b\">Hospital</style>."), help = Text.Make(""), additionalValues = new List<string>() } };
                 __instance.questSoData.Add(q);
 
                 WorldEventActionData Action(WorldEventActionData from, WorldEventAction kind, string title, QuestData quest, string tooltip)
@@ -93,7 +93,7 @@ namespace FabledomSickness
                     d.mustHaveAvailableTerritories = false; d.hasCustomActions = false; d.hideSignature = false; d.injectDescription = false;
                     d.hasSound = false; d.stopsMusic = false;
                     d.title = Text.Make("An ounce of prevention");
-                    d.description = Text.Make("Your health advisor reports the first cough in town. In a kingdom this size, sickness travels with every new neighbour: the more fablings we have, the more of them fall ill. A Hospital now would spare us a great deal of grief later.\n\n(His son has offered a potion. We have politely declined.)");
+                    d.description = Text.Make("Your health advisor reports the first cough in town. In a kingdom this size, sickness travels with every new neighbor: the more fablings we have, the more of them fall ill. A Hospital now would spare us a great deal of grief later.\n\n(His son has offered a potion. We have politely declined.)");
                     d.signature = Text.Make("The royal advisors");
                     d.actionDatas = actions.ToList();
                     __instance.worldEventSoData.Add(d);
@@ -102,7 +102,7 @@ namespace FabledomSickness
                 Letter(KeyQuestLetter, Action(questAction, WorldEventAction.NONE, "We will build one.", q, "Build a Hospital within 90 days for 10 nobility."), Action(plainAction, WorldEventAction.DECLINE, "Not now.", null, null));
                 Letter(KeyPlainLetter, Action(plainAction, WorldEventAction.NONE, "We will see to it.", null, null));
                 ready = true;
-                Plugin.Log.LogInfo($"[sickness] prevention letter ready; the game's '{GameLetter}' letter is {(game != null ? "switched off" : "not in the data")}.");
+                if (Plugin.Details.Value) Plugin.Log.LogInfo($"[sickness] prevention letter ready; the game's '{GameLetter}' letter is {(game != null ? "switched off" : "not in the data")}.");
             }
             catch (Exception ex) { Plugin.Log.LogWarning("[sickness] prevention letter setup: " + ex.Message); }
         }
@@ -122,7 +122,7 @@ namespace FabledomSickness
                 string key = tutorial ? KeyPlainLetter : KeyQuestLetter;
                 S.Sent = true; S.Pending = true;
                 WorldEventManager.Instance.TriggerEvent(key, resetDailyCounter: false);
-                Plugin.Log.LogInfo($"[sickness] the first sickness with no Hospital: 'An ounce of prevention' sent ({(tutorial ? "tutorial game, letter only" : "with its quest")}).");
+                if (Plugin.Details.Value) Plugin.Log.LogInfo($"[sickness] the first sickness with no Hospital: 'An ounce of prevention' sent ({(tutorial ? "tutorial game, letter only" : "with its quest")}).");
             }
             catch (Exception ex) { Plugin.Log.LogWarning("[sickness] prevention letter: " + ex.Message); }
         }
@@ -133,7 +133,7 @@ namespace FabledomSickness
             if (saveableWorldEvent != null && (saveableWorldEvent.key == KeyQuestLetter || saveableWorldEvent.key == KeyPlainLetter) && S.Pending)
             {
                 S.Pending = false;
-                Plugin.Log.LogInfo("[sickness] 'An ounce of prevention' answered.");
+                if (Plugin.Details.Value) Plugin.Log.LogInfo("[sickness] 'An ounce of prevention' answered.");
             }
         }
 
@@ -220,7 +220,7 @@ namespace FabledomSickness
                         {
                             quests.Add(q);
                             if (q.isVisible && UIManager.Instance != null && UIManager.Instance.questContainer != null) UIManager.Instance.questContainer.AddQuestSlot(q);
-                            Plugin.Log.LogInfo("[sickness] the Hospital quest is back in the panel.");
+                            if (Plugin.Details.Value) Plugin.Log.LogInfo("[sickness] the Hospital quest is back in the panel.");
                         }
                     }
                 }

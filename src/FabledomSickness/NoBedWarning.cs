@@ -86,7 +86,7 @@ namespace FabledomSickness
             catch (Exception ex) { Plugin.Log.LogWarning("[sickness] notice: " + ex.Message); }
             string name;
             try { name = worst.unit.GetLocalizedBirthName(); } catch { name = worst.name; }
-            Plugin.Log.LogInfo($"[sickness] notice shown: {waiting.Count} waiting {limit}+ days, {Warned.Count} flagged so far; locate points at {name} ({worst.needs.daysSick:0} days).");
+            if (Plugin.Details.Value) Plugin.Log.LogInfo($"[sickness] notice shown: {waiting.Count} waiting {limit}+ days, {Warned.Count} flagged so far; locate points at {name} ({worst.needs.daysSick:0} days).");
         }
 
         // Keep the mod's notices out of the saved history so the save loads without the mod.

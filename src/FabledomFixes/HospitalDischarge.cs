@@ -31,7 +31,7 @@ namespace FabledomFixes
                 if (u.btc != null) u.btc.Restart();
                 string name; try { name = u.GetLocalizedBirthName(); } catch { name = worker.name; }
                 int doctors = -1; try { doctors = WorkPlaceOf(__instance).GetWorkers().Count; } catch { }
-                Plugin.Log.LogInfo($"[hospital] {name} lost their bed still sick ({worker.needs.daysTreated:0} day(s) treated, {worker.needs.daysSick:0} untreated; the hospital now has {doctors} doctor(s) for {__instance.GetPatientCount()}/{__instance.GetCurrentCapacity()} patients); sent out to find another bed.");
+                if (Plugin.Details.Value) Plugin.Log.LogInfo($"[hospital] {name} lost their bed still sick ({worker.needs.daysTreated:0} day(s) treated, {worker.needs.daysSick:0} untreated; the hospital now has {doctors} doctor(s) for {__instance.GetPatientCount()}/{__instance.GetCurrentCapacity()} patients); sent out to find another bed.");
             }
             catch (Exception ex) { Plugin.Log.LogWarning("[hospital] discharge: " + ex.Message); }
         }

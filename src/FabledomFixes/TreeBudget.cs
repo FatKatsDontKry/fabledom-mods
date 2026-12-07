@@ -15,6 +15,15 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
     // tree, and the cursor only moves on if the tree it just ran is still in that slot.
     //
     // Priority Low so the profiler's timing prefix (normal priority) has already run before this one returns false.
+    //
+    // A fight (Jess, 2026-11-15: "In battle we need their decision trees to run much more often I think. Can we steal from
+    // everyone else? do we know when battle is happening?"). The engine ticks about 4.6 times a second; with the slice
+    // above a town of 560 trees gave every tree, a soldier's too, a decision every half second, where the game alone
+    // would give one every 0.22 s. While any soldier, raider or monster is attacking (and for a few seconds after), every
+    // fighter's tree runs at every tick of the engine and BattleExtraTicks times between two ticks, and what that costs
+    // is taken from the others' slice, which is not let under TreesPerTick: the town decides a little slower while the
+    // army fights. Fighters are whoever has a Fighter part and is no worker: your soldiers and hero, raiders, garrisons,
+    // trolls, monsters.
     [HarmonyPatch]
     internal static class TreeBudget
     {
@@ -27,6 +36,85 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
 
         private static int cursor;
         private static float lastTickGameTime = -1f, lastTickDt = 0.2f;
+
+        // --- the fight --------------------------------------------------------------------------------------------
+        private static readonly Dictionary<Behavior, bool> fighterTrees = new Dictionary<Behavior, bool>();
+        private static readonly List<Behavior> fightersNow = new List<Behavior>();
+        private static bool battle; private static float battleChecked = -10f, battleSeen = -100f, battleBegan, lastFighterTick;
+        private static int battleLogs, fighterRuns, extraRuns, othersBudgetLast;
+
+        private static bool IsFighter(Behavior b)
+        {
+            if (b == null) return false;
+            if (!fighterTrees.TryGetValue(b, out bool f))
+            {
+                if (fighterTrees.Count > 4000) fighterTrees.Clear();   // the dead and gone
+                var fi = b.GetComponent<Fighter>();
+                f = fi != null && fi.unit != null && fi.unit.worldObject != null && fi.unit.worldObject.data != null && !WO_ID.IsWorkerId(fi.unit.worldObject.data.id);
+                fighterTrees[b] = f;
+            }
+            return f;
+        }
+
+        // A fight is on while any fighter who is no worker is attacking, and for BattleLingerSeconds after the last blow
+        // seen; looked for twice a second.
+        internal static bool Battle()
+        {
+            if (!Plugin.BattleFighters.Value) return false;
+            float now = Time.unscaledTime;
+            if (now - battleChecked < 0.5f) return battle;
+            battleChecked = now;
+            try
+            {
+                var all = Fighter.Instances;
+                if (all != null)
+                    for (int i = 0; i < all.Count; i++)
+                    {
+                        var f = all[i];
+                        if (f == null || f.state != Fighter.State.ATTACKING || f.unit == null || f.unit.worldObject == null || f.unit.worldObject.data == null) continue;
+                        if (WO_ID.IsWorkerId(f.unit.worldObject.data.id)) continue;
+                        battleSeen = now; break;
+                    }
+            }
+            catch { }
+            bool on = now - battleSeen < Mathf.Max(1f, Plugin.BattleLingerSeconds.Value);
+            if (on != battle)
+            {
+                battle = on;
+                if (on) { battleBegan = Time.time; fighterRuns = extraRuns = 0; }   // game time: a pause is no part of the fight
+                if (battleLogs++ < 12)
+                    if (Plugin.Details.Value) Plugin.Log.LogInfo(on
+                        ? $"[treebudget] a fight: every fighter's tree runs at each tick of the engine and {Mathf.Clamp(Plugin.BattleExtraTicks.Value, 0, 4)} time(s) between two ticks; the others share what is left of the budget, not under {Plugin.TreesPerTick.Value} a tick."
+                        : $"[treebudget] the fight is over after {Time.time - battleBegan:0} game second(s): {fightersNow.Count} fighter tree(s) at the end, {fighterRuns} run(s) at the engine's ticks and {extraRuns} between them; the others had {othersBudgetLast} a tick. Back to the common round.");
+            }
+            return battle;
+        }
+
+        // The fighters' trees, run now. Through the manager's own Tick(Behavior), which looks whether the tree is still
+        // enabled: one that died or was put away since the list was made is passed over.
+        private static int RunFighters(BehaviorManager bm, List<BehaviorManager.BehaviorTree> list)
+        {
+            fightersNow.Clear();
+            for (int i = 0; i < list.Count; i++) { var b = list[i] != null ? list[i].behavior : null; if (IsFighter(b)) fightersNow.Add(b); }
+            for (int i = 0; i < fightersNow.Count; i++) bm.Tick(fightersNow[i]);
+            lastFighterTick = Time.time;
+            return fightersNow.Count;
+        }
+
+        // Between two ticks of the engine (the plugin's Update): the fighters again, BattleExtraTicks times, evenly spaced
+        // in game time (nothing while the game is paused).
+        internal static void BetweenTicks()
+        {
+            if (!battle || !Plugin.BattleFighters.Value) return;
+            int extra = Mathf.Clamp(Plugin.BattleExtraTicks.Value, 0, 4);
+            if (extra <= 0 || Time.timeScale <= 0f) return;
+            float step = lastTickDt / (extra + 1);
+            float now = Time.time;
+            if (now - lastFighterTick < step || now - lastTickGameTime >= lastTickDt - step * 0.5f) return;   // not yet, or the engine's own tick is about due
+            var bm = BehaviorManager.instance; var list = bm != null ? Trees(bm) : null;
+            if (list == null) return;
+            extraRuns += RunFighters(bm, list);
+        }
 
         // Counters for the periodic log line.
         private static int ticks, treesTicked, slicedTicks;
@@ -51,15 +139,29 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
             budgetSum += budget;
             treesTicked += enabled ? Math.Min(count, budget) : count;
 
-            // Off, or a town small enough that every tree fits in the budget: let the game do its own loop.
-            if (!enabled || count <= budget) return true;
+            // Off, or a town small enough that every tree fits in the budget: let the game do its own loop (every tree,
+            // the fighters with them; a fight then only adds the runs between ticks).
+            bool fight = Battle();
+            if (!enabled || count <= budget) { if (fight) lastFighterTick = now; return true; }
 
             slicedTicks++;
+            // a fight: the fighters first, all of them; their runs (this one and those between ticks) come out of the
+            // others' slice
+            if (fight)
+            {
+                int fighters = RunFighters(__instance, list);
+                fighterRuns += fighters;
+                budget = Math.Max(Math.Min(budget, Plugin.TreesPerTick.Value), budget - fighters * (1 + Mathf.Clamp(Plugin.BattleExtraTicks.Value, 0, 4)));
+                othersBudgetLast = budget;
+                count = list.Count;
+            }
             if (cursor >= count) cursor = 0;
-            for (int n = 0; n < budget && list.Count > 0; n++)
+            for (int n = 0, looked = 0; n < budget && list.Count > 0 && looked <= list.Count; looked++)
             {
                 if (cursor >= list.Count) cursor = 0;
                 var tree = list[cursor];
+                if (fight && tree != null && IsFighter(tree.behavior)) { cursor++; continue; }   // had its turn above
+                n++;
                 TickOne(__instance, tree);
                 // If the tree left the list during its tick (died, restarted, paused), the next tree now sits at
                 // the cursor, so only advance when the slot still holds the one we ran.
@@ -100,6 +202,9 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
                 budget = $"budget {perTick}/tick -> each tree every {every:0.0} ticks (~{seconds:0.00} s real, ~{every * lastTickDt:0.00} s game)";
             }
 
+            // the budget on and never reached since the last look, or only just (a tree still runs two ticks in three or
+            // better): nothing to tell. A kingdom of a hundred trees over a budget of a hundred wrote this once a minute.
+            if (Plugin.TreeBudgetEnabled.Value && (slicedTicks == 0 || trees * Math.Max(1, ticks) < 1.5f * budgetSum)) { ticks = treesTicked = slicedTicks = 0; budgetSum = 0; return; }
             int pop = Worker.Instances != null ? Worker.Instances.Count : 0;
             int unemployed = 0;
             try { unemployed = Worker.GetUnemployedCount(); } catch { }

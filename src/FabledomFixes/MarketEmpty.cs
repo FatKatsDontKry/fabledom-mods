@@ -32,7 +32,18 @@ namespace FabledomFixes
         private static readonly System.Reflection.FieldInfo CapacityField = EntryType != null ? AccessTools.Field(EntryType, "resourceCapacity") : null;
         private static readonly System.Reflection.FieldInfo CapacityObjectField = EntryType != null ? AccessTools.Field(EntryType, "gameObject") : null;
         private static bool warned;
-        private static void Warn(string what, Exception ex) { if (!warned) { warned = true; Plugin.Log.LogWarning("[market] " + what + ": " + ex.Message); } }
+        // Once a session. A game method called by its name throws inside a wrapper whose message says nothing (log 457fe90c:
+        // "haul search: Exception has been thrown by the target of an invocation", once, cause unknown), so the fault inside
+        // is named, with where it was thrown.
+        private static void Warn(string what, Exception ex)
+        {
+            if (warned) return; warned = true;
+            var inner = ex;
+            while (inner is System.Reflection.TargetInvocationException && inner.InnerException != null) inner = inner.InnerException;
+            string where = "";
+            try { var lines = (inner.StackTrace ?? "").Split('\n'); where = string.Join(" < ", lines.Take(3).Select(l => l.Trim())); } catch { }
+            Plugin.Log.LogWarning("[market] " + what + ": " + inner.GetType().Name + ": " + inner.Message + (where != "" ? " (" + where + ")" : ""));
+        }
 
         // --- the state ------------------------------------------------------------------------------------------------
 
@@ -48,7 +59,7 @@ namespace FabledomFixes
             if (!emptying.TryGetValue(g, out var keys)) emptying[g] = keys = new HashSet<string>();
             bool changed = on ? keys.Add(key) : keys.Remove(key);
             if (keys.Count == 0) emptying.Remove(g);
-            if (changed) Plugin.Log.LogInfo($"[market] {g.Substring(0, 8)}: {(on ? "emptying" : "no longer emptying")} {key} ({st.GetResourceStored(key)} on the stall).");
+            if (changed) if (Plugin.Details.Value) Plugin.Log.LogInfo($"[market] {g.Substring(0, 8)}: {(on ? "emptying" : "no longer emptying")} {key} ({st.GetResourceStored(key)} on the stall).");
         }
 
         // A slot that changes its good, or a marketeer leaving, drops the good from the list (the game has already deleted its stock).
@@ -93,7 +104,7 @@ namespace FabledomFixes
                 market.activeCapacity1Key = keys[0]; market.activeCapacity2Key = keys[1]; market.activeCapacity3Key = keys[2]; market.activeCapacity4Key = keys[3];
                 var st = market.GetComponent<Storage>();
                 int left = st != null && !string.IsNullOrEmpty(mine) ? st.GetResourceStored(mine) : 0;
-                Plugin.Log.LogInfo($"[market] marketeer {k + 1} dismissed: slot {k + 1}'s good ({mine}) goes with them" + (left > 0 && keys.Take(n - 1).All(x => x != mine) ? $"; {left} on the stall are lost, as the game does (empty the slot first)" : "."));
+                if (Plugin.Details.Value) Plugin.Log.LogInfo($"[market] marketeer {k + 1} dismissed: slot {k + 1}'s good ({mine}) goes with them" + (left > 0 && keys.Take(n - 1).All(x => x != mine) ? $"; {left} on the stall are lost, as the game does (empty the slot first)" : "."));
             }
             catch (Exception ex) { Warn("dismiss", ex); }
         }
@@ -196,7 +207,7 @@ namespace FabledomFixes
         private static readonly Dictionary<MarketContainer, Toggle[]> toggles = new Dictionary<MarketContainer, Toggle[]>();
         private static Toggle template;
         private static GameObject templateRow;
-        private static bool noTemplateLogged, madeLogged;
+        private static bool noTemplateLogged, madeLogged, rowWasOff;
 
         [HarmonyPatch(typeof(MarketContainer), "UpdateFullUi"), HarmonyPostfix]
         private static void AfterFullUi(MarketContainer __instance) { Ensure(__instance); Refresh(__instance); }
@@ -232,6 +243,11 @@ namespace FabledomFixes
                     // (Jess, 2026-10-24: "the marketplace menu is getting really long")
                     var go = UnityEngine.Object.Instantiate(templateRow != null ? templateRow : template.gameObject, dd.transform);
                     go.name = "Fab empty slot " + (i + 1);
+                    // The row copied is a slot of a store's window, which the game switches off while that window shows a
+                    // site or a building not yet set down (SlotComponent.Hide), and a copy is made as its original stands.
+                    // Jess, 2026-12-03: both Marketplaces without their boxes in a session whose log has "added (4 of 4)",
+                    // and with them again after a reload. A reading; the line below says when the row was off.
+                    if (!go.activeSelf) { rowWasOff = true; go.SetActive(true); }
                     var t = go.GetComponent<Toggle>() ?? go.GetComponentInChildren<Toggle>(true);
                     if (t == null) { UnityEngine.Object.Destroy(go); continue; }
                     // The toggle's event carries the game's own wiring: the call into EmptyStorage, which the clone must not make,
@@ -275,7 +291,7 @@ namespace FabledomFixes
                     made[i] = t;
                 }
                 toggles[panel] = made;
-                if (!madeLogged) { madeLogged = true; Plugin.Log.LogInfo($"[market] Empty toggles added to the Marketplace panel ({made.Count(t => t != null)} of 4)."); }
+                if (!madeLogged) { madeLogged = true; if (Plugin.Details.Value) Plugin.Log.LogInfo($"[market] Empty toggles added to the Marketplace panel ({made.Count(t => t != null)} of 4){(rowWasOff ? "; the game's row they are copied from was SWITCHED OFF at that moment (its window last showed a site), and the copies are switched on" : "; the row they are copied from was on")}."); }
             }
             catch (Exception ex) { Warn("panel toggles", ex); }
         }
@@ -344,7 +360,7 @@ namespace FabledomFixes
                     var keys = new HashSet<string>(kv[1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
                     if (keys.Count > 0) emptying[kv[0]] = keys;
                 }
-                if (emptying.Count > 0) Plugin.Log.LogInfo($"[market] {emptying.Count} market(s) emptying a slot, from the save.");
+                if (emptying.Count > 0) if (Plugin.Details.Value) Plugin.Log.LogInfo($"[market] {emptying.Count} market(s) emptying a slot, from the save.");
             }
             catch (Exception ex) { Warn("load", ex); }
         }

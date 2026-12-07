@@ -45,7 +45,7 @@ namespace FabledomPerformance
 
             int n = 0;
             foreach (var a in Object.FindObjectsOfType<AIPath>()) { Apply(a); n++; }
-            Plugin.Log.LogInfo($"Walker ground check {(checkOff ? "OFF" : "ON")} ({n} walkers, {pop} fablings, mode {Mode.Value}).");
+            if (Plugin.Details.Value) Plugin.Log.LogInfo($"Walker ground check {(checkOff ? "OFF" : "ON")} ({n} walkers, {pop} fablings, mode {Mode.Value}).");
         }
 
         internal static bool IsOff => checkOff;

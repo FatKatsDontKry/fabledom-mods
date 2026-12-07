@@ -11,13 +11,12 @@ body:
     id: mod
     attributes:
       label: Mod
-      description: Which download, and which DLL if you know.
+      description: Which DLL, if you know.
       options:
-        - Luxuries: Food and Finery (FabledomTailor)
-        - Fixes and Letters, Fixes (FabledomFixes)
-        - Fixes and Letters, Letters (FabledomLetters)
-        - Fixes and Letters, Performance (FabledomPerformance)
-        - Fixes and Letters, Sickness (FabledomSickness)
+        - Fixes (FabledomFixes)
+        - Performance (FabledomPerformance)
+        - Sickness (FabledomSickness)
+        - Letters (FabledomLetters, from an older download)
         - Not sure
     validations:
       required: true
@@ -26,7 +25,7 @@ body:
     attributes:
       label: Mod version
       description: From the zip's name, or the `Loading [Fabledom ...` line near the top of the log.
-      placeholder: "0.9.1"
+      placeholder: "0.6.0"
     validations:
       required: true
   - type: input
