@@ -19,7 +19,6 @@ If you are updating, this is what changed. Everything new is on unless it says o
 
 - **Priority call-offs are clean** (`CleanPriorityCallOff`). A laborer called away to a prioritised site first delivers the load he has in hand, and a load only promised to him is let go, where the game left both hanging.
 - **The autosave waits while you are placing something** (`HoldAutosaveWhilePlacing`). An autosave that came due with a building or a chest on the mouse saved it as it stood, never set down; loaded, it was a grey ghost that nothing could finish or remove. The save is now written the moment the placement ends.
-- **Roads no longer vanish after a load** (`KeepEmptySavedPrefabs`). The save system dropped placed objects that had saved no data of their own, which took out roads built since the last load.
 - **Letters wait for the finished building** (`LettersWaitForFinishedBuildings`). A letter that asks for a building (Feeling adventurous and its Embassy, some three dozen in all) came as soon as the building site was placed, deadline and all. It now comes once the building stands finished.
 - **The kingdom's count stays right.** A worker who broke off a fetch to eat left his load lying in the store and missing from the kingdom's count for good; so did a fabling put to sleep by the dormancy below. Both give the count back what they held.
 - **The top bar says what is free** (`PromisedInTooltip`). A resource's tooltip adds how much of it is reserved for workers already on their way and how much is free, which is the number the game checks a cost against.
@@ -52,12 +51,11 @@ Bug fixes for things the base game gets wrong, mostly in large kingdoms. Every f
 - **Phantom tenants.** A fabling whose record points at a house that is already full is rehoused on load instead of being counted in the population while holding no bed.
 - **The global sickness debuff** applies as its tooltip says.
 - **Discharged patients look again.** A patient who loses their bed while still sick (a doctor dismissed, the hospital closed) is sent back outside to find another hospital. The game leaves them standing inside with their treatment stalled, and the sickness kills them at 30 days with free beds next door.
-- **Houses can be moved.** Moving a house (the Barracks too) right after loading a save failed: the game's placement tooltip read the last building you had placed, not the one being moved, so with nothing placed yet it broke on every move and the house could never be set down.
 - **Fall guard.** Fablings that fell through the world (they end up kilometres under the map, hauling goods by remote control) are put back on the ground.
 - **More builders build faster.** Construction speed was one flat rate per site however many builders stood at it; each extra builder now adds half of what the previous one added.
 - **Priority adds a construction spot** to a building that has only one, so a second laborer can fetch its materials. Prioritised sites also keep their materials and call laborers off cleanly (see "New since 0.5.1").
 - **Fetching and hauling:** production workers pick the store that gives the most for the walk, and a laborer's smallest load is 3 (see "New since 0.5.1").
-- **Saving:** the autosave waits for a placement to end, and roads built since the last load are kept (see "New since 0.5.1").
+- **Saving:** the autosave waits for a placement to end (see "New since 0.5.1").
 - **Letters** that ask for a building wait until it stands finished.
 - **Boats.** Two late-game faults in how boats are driven by the pathfinding, found on a large water map.
 
