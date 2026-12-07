@@ -17,10 +17,10 @@ namespace FabledomPerformance
     //
     // The game's own ray only reaches as far below the feet as gravity has pulled the walker since the last step, so
     // a walker going downhill is found by gravity building up step by step. Holding the height between casts stops
-    // that, and the first version never came back down a hill (Jess, 2026-10-12). So the cast made here probes a
+    // that, and the first version never came back down a hill (2026-10-12). So the cast made here probes a
     // few units below the feet as well, and a descending walker is put on the ground every cast.
     //
-    // 2026-11-30, the falls. Walkers have been going through the ground since the cadence was set to 4 in Jess's game:
+    // 2026-11-30, the falls. Walkers have been going through the ground since the cadence was set to 4 in the test game:
     // in every long log, mid-walk (a woodcutter with his load, messengers, the idle), thickest round the hill by the
     // Embassy, caught at -20 by Fixes' patrol or at the map's origin a hundred under their square. Three things in the
     // steps between casts did it together: the height was carried along the last slope by the DISTANCE from the last
@@ -36,7 +36,7 @@ namespace FabledomPerformance
         internal static ConfigEntry<int> EverySteps;
         internal static ConfigEntry<float> ProbeBelow;
 
-        // Between casts the height follows the slope of the last two ground hits (Jess, 2026-10-12: holding the height
+        // Between casts the height follows the slope of the last two ground hits (2026-10-12: holding the height
         // between casts looked jerky on hills).
         private class State { public int Step; public bool HasHit; public Vector3 Hit, PrevHit; public bool HasPrev; public float Slope, DirX, DirZ; }
         private static int sunkLogs;

@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace FabledomFixes
 {
-    // Deliveries overflowing a full store (Jess's brief, 2026-10-06). Two faults, worst at the Marketplace:
+    // Deliveries overflowing a full store (the brief, 2026-10-06). Two faults, worst at the Marketplace:
     //
     //  1. The generic "fetch what my store is missing" step (CanFindStorageWithMissingResource, used by marketeers,
     //     shopkeepers and every production place fetching inputs) sizes the pickup by what the source has and what the
@@ -215,7 +215,7 @@ namespace FabledomFixes
 
         // --- 2b. gatherers: the gate and the gather itself judge the workplace's room net of other pledges --------
         // A woodcutter leaves when the camp has room for 1, chops a full load, and comes back to a camp the others have
-        // filled; the game then deleted the load (5 wood a trip, over 2,000 trips in a few days of Jess's save).
+        // filled; the game then deleted the load (5 wood a trip, over 2,000 trips in a few days of a test save).
 
         private static readonly AccessTools.FieldRef<StorageHasRoomForResource, Storage> GateStorage = AccessTools.FieldRefAccess<StorageHasRoomForResource, Storage>("_storage");
         private static readonly AccessTools.FieldRef<GatherResource, GatherableBase> GatherTarget = AccessTools.FieldRefAccess<GatherResource, GatherableBase>("gatherable");
@@ -368,7 +368,7 @@ namespace FabledomFixes
             catch (Exception ex) { Plugin.Log.LogWarning("[overflow] A stash with nowhere to put it (unreadable): " + ex.Message); }
         }
 
-        // A load that does not fit where it was fetched for (Jess, 2026-12-03: "look into the coal trips"; 73 times in the
+        // A load that does not fit where it was fetched for (2026-12-03: "look into the coal trips"; 73 times in the
         // logs a head of condominium came to a Town house with 1 to 5 coal and no room, the load sized by that step for the
         // room there was). Log 119d8708: the errand's step read coal for that very house, so the Tailor's garment errand
         // had not moved it. And in forty logs, some of them 100 to 200 days long, every one of these lines falls before

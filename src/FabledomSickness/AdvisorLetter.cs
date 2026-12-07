@@ -11,7 +11,7 @@ namespace FabledomSickness
 {
     // The first time the town's hospitals fall behind (a staffed hospital exists and someone has waited
     // WarnNoBedAfterDays days for a bed), the royal advisors send a letter saying so, naming the milestone the
-    // town has grown into. From then on the daily notice (NoBedWarning) does the nagging. (Jess, 2026-10-12.)
+    // town has grown into. From then on the daily notice (NoBedWarning) does the nagging. (2026-10-12.)
     //
     // The letter is the mod's own and the game must never see it in a save: its key is stripped from the letter
     // manager's saved lists, and the mod's own record ("fabSickness" in the save slot) says whether it has been
@@ -69,7 +69,7 @@ namespace FabledomSickness
                 d.name = Key; d.key = Key;
                 d.belongsToEncounter = false; d.belongsToSeries = false; d.seriesKey = "";
                 d.isDailyEvent = false; d.worldEventClass = WorldEventClass.BASIC;
-                d.canExpire = false; d.showInstant = true; d.hasSetDate = false; d.canRepeat = true; d.daysBetweenRepeat = 0;   // opens on arrival (Jess, 2026-10-12)
+                d.canExpire = false; d.showInstant = true; d.hasSetDate = false; d.canRepeat = true; d.daysBetweenRepeat = 0;   // opens on arrival (2026-10-12)
                 d.playConfetti = false; d.preventDuringTutorial = false;
                 d.hasWorldObjectRequirement = d.hasMinPopulation = d.hasMaxPopulation = d.hasSeasonRequirements = false;
                 d.requiresHero = d.hasMinFortification = d.hasMinHappiness = d.hasMaxHappiness = d.hasMinNobility = false;

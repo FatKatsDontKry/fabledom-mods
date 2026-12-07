@@ -16,7 +16,7 @@ namespace FabledomFixes
     // This fix:
     //  - remembers where a hauler picked its load up (PickupResource), until the load is stashed;
     //  - remembers the hub a harvester is taken away from mid-shift (ResetProfession), so a reassigned
-    //    woodcutter walks the logs in hand back to the old camp instead of dropping them (Jess, 2026-10-09:
+    //    woodcutter walks the logs in hand back to the old camp instead of dropping them (2026-10-09:
     //    shuffling workers for short walks to work should not cost resources);
     //  - before a break, sends a gatherer back to its own workplace if the load fits there,
     //    and snaps a hauler's load straight back to where it came from;

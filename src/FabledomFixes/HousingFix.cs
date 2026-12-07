@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace FabledomFixes
 {
-    // Phantom tenants (Jess's save, 2026-10-06): a fabling whose record says it lives in a house that is already full.
+    // Phantom tenants (a test save, 2026-10-06): a fabling whose record says it lives in a house that is already full.
     // On load the game refuses it ("Tried to add resident X to full housing") but the fabling keeps pointing at the
     // house, so it is counted in the population without holding a bed anywhere. Beds then look full kingdom-wide
     // (peasants 291/291 with two empty beds in a homestead), and no newcomers of that class can ever arrive.

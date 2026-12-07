@@ -10,7 +10,7 @@ using Lowscope.Saving.Data;
 
 namespace FabledomFixes
 {
-    // Roads built since the last load vanish on the next load (Jess, 2026-10-28; the base game, before any mod).
+    // Roads built since the last load vanish on the next load (2026-10-28; the base game, before any mod).
     // The save system keeps one record per spawned prefab (roads, buildings, units) in a per-scene instance manager.
     // With its "clean empty saved prefabs" setting on, a record is written only when the prefab's saveable has loaded
     // or saved component data in this session, and on load a record is skipped unless some component data exists for

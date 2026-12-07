@@ -12,14 +12,14 @@ namespace FabledomSickness
     // population-scaled sickness that is the state that kills people. So, once the town has at least one staffed
     // hospital and someone has been sick without a bed for WarnNoBedAfterDays days: the first time, the royal
     // advisors' letter (AdvisorLetter); every day after that, a top-bar notice with the locate button pointing at
-    // the longest-waiting fabling. One notice a day at most. (Jess, 2026-10-12.)
+    // the longest-waiting fabling. One notice a day at most. (2026-10-12.)
     // The notice's key is the mod's own, so it is kept out of the saved notification history.
     [HarmonyPatch]
     internal static class NoBedWarning
     {
         internal const string Notice = "fabSickNoBed";
         private static int lastWarnedDay = -1;
-        internal static readonly HashSet<string> Warned = new HashSet<string>();   // guids already pointed at: once per fabling (Jess, 2026-10-12)
+        internal static readonly HashSet<string> Warned = new HashSet<string>();   // guids already pointed at: once per fabling (2026-10-12)
 
         // The notice's look is copied from the game's troll-camp notice, which has a locate button.
         [HarmonyPatch(typeof(DataManager), "Awake"), HarmonyPostfix, HarmonyPriority(Priority.Low)]
@@ -47,7 +47,7 @@ namespace FabledomSickness
             if (!Plugin.WarnNoBed.Value || day == lastWarnedDay) return;
             bool staffedHospital = Hospital.Instances != null && Hospital.Instances.Any(h => h != null && h.GetCurrentCapacity() > 0);
             if (!staffedHospital) return;   // nothing the player can do about it yet is the game's own warning's job
-            // Jess (2026-10-18): the notice came while beds stood empty, for fablings still walking in after the hospital
+            // 2026-10-18: the notice came while beds stood empty, for fablings still walking in after the hospital
             // was staffed. A long wait with a free bed is not a bed problem: only speak when every hospital is full.
             bool anyFreeBed = Hospital.Instances.Any(h => h != null && h.HasRoomForMorePatients() && (h.closeable == null || !h.closeable.IsClosed()));
             if (anyFreeBed) return;

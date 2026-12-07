@@ -16,7 +16,7 @@ namespace FabledomSickness
     // This replaces the roll with one that scales: expected cases a day = population / FablingsPerCasePerDay
     // (default 400, which matches the game's own rate at about 90 fablings, 1 a day at 400, 5-6 a day at 2,200).
     // The whole number of cases always happens; the fraction is a chance of one more. The Global sickness debuff
-    // multiplies the expectation (the game meant double; 1.6 by default, Jess's call). The game's own gates stay: not in sandbox, not before the
+    // multiplies the expectation (the game meant double; 1.6 by default, the author's call). The game's own gates stay: not in sandbox, not before the
     // sickness milestone, and not until its offset days after that. Hospital beds are the game's own cap: a
     // sick fabling with no bed wanders until it recovers or dies, so a big town needs more hospitals.
     //

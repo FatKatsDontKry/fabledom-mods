@@ -9,7 +9,7 @@ namespace FabledomFixes
 {
     // A site takes as many labourers as it has construction spots, usually one, and its labourers are also the
     // ones who fetch its materials - so a one-spot site gets its materials one trip at a time by one fabling.
-    // Jess (2026-10-12): prioritising a building should add construction spots, so more labourers fetch and
+    // 2026-10-12: prioritising a building should add construction spots, so more labourers fetch and
     // build it in parallel. Real spots, not shared ones: every count the game keeps (who holds the site, what is
     // in transit, whether anyone is still hammering) is per spot, so the game's own bookkeeping stays right.
     //
@@ -19,7 +19,7 @@ namespace FabledomFixes
     // with the same stable identity, so a labourer who held it keeps it. Turning priority off removes the extra
     // spots that are free; one still held is removed once its labourer lets go.
     //
-    // 2026-11-23, Jess: first "let's take the extra spot off prioritized buildings please" (the guild's laborers hold
+    // 2026-11-23: first "let's take the extra spot off prioritized buildings please" (the guild's laborers hold
     // every spot of a ticked site that has nothing to fetch, and an extra spot is one more held), then: "Actually, add 1
     // extra spot to priority buildings that ONLY have 1 spot." So: one extra spot, and only for a site that has a single
     // construction spot of its own; a site with two or more gets none. The count setting is gone.

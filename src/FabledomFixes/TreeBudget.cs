@@ -16,7 +16,7 @@ namespace FabledomTreeBudget   // type names kept: the Tailor finds FabledomTree
     //
     // Priority Low so the profiler's timing prefix (normal priority) has already run before this one returns false.
     //
-    // A fight (Jess, 2026-11-15: "In battle we need their decision trees to run much more often I think. Can we steal from
+    // A fight (2026-11-15: "In battle we need their decision trees to run much more often I think. Can we steal from
     // everyone else? do we know when battle is happening?"). The engine ticks about 4.6 times a second; with the slice
     // above a town of 560 trees gave every tree, a soldier's too, a decision every half second, where the game alone
     // would give one every 0.22 s. While any soldier, raider or monster is attacking (and for a few seconds after), every

@@ -8,7 +8,7 @@ namespace FabledomFixes
 {
     // Construction advances at one flat rate per site while any labourer is hammering (Constructable.Update ->
     // Build(constructionSpeed * dt), gated by a single hasActiveBuilder flag). A second or third builder adds
-    // nothing. Jess (2026-10-12): every extra builder should add half of what the previous one added, so two
+    // nothing. 2026-10-12: every extra builder should add half of what the previous one added, so two
     // builders build at 1.5x, three at 1.75x, four at 1.875x - more hands help, with diminishing returns.
     //
     // A site takes as many labourers as it has construction spots (one spot, one labourer), so this only shows on

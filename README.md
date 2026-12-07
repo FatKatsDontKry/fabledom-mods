@@ -1,6 +1,6 @@
 # Fabledom mods
 
-Mods for [Fabledom](https://store.steampowered.com/app/1651560/Fabledom/) by FatKatsDontKry, built on BepInEx 5 and Harmony. Made and tested by one person; please report anything odd in [Issues](https://github.com/FatKatsDontKry/fabledom-mods/issues) with your `BepInEx/LogOutput.log` attached.
+Mods for [Fabledom](https://store.steampowered.com/app/1651560/Fabledom/) by FatKatsDontKry, built on BepInEx 5 and Harmony. Designed and play-tested by one person; the code is written with [Claude](https://www.anthropic.com/claude), Anthropic's AI, in Claude Code. Please report anything odd in [Issues](https://github.com/FatKatsDontKry/fabledom-mods/issues) with your `BepInEx/LogOutput.log` attached.
 
 ## Downloads
 

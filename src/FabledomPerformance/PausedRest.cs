@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FabledomPerformance
 {
-    // A rest while the game stands paused and untouched (Jess, 2026-12-05: "Fable dom keeps my computer cranking even when
+    // A rest while the game stands paused and untouched (2026-12-05: "Fable dom keeps my computer cranking even when
     // it' paused, especially late game. It never stops."). Pausing stops the game's clock, not its drawing: Unity draws the
     // whole kingdom again at every frame as fast as it can, and with a late kingdom on the screen a paused frame costs as much
     // as it ever does (36 to 50 ms at 2,200 fablings, October's profiles), so the machine is never idle.
@@ -85,7 +85,7 @@ namespace FabledomPerformance
         {
             QualitySettings.vSyncCount = vSyncWas; Application.targetFrameRate = targetWas;
             resting = false; restedSeconds += now - began;
-            // the frames drawn while it lasted say whether the cap held (Jess, 2026-12-07: "Is our pause, reduce system tume
+            // the frames drawn while it lasted say whether the cap held (2026-12-07: "Is our pause, reduce system tume
             // performance fix working?": the lines showed it begin and end, not what was drawn between)
             int frames = Time.frameCount - framesAtBegin; float lasted = Mathf.Max(0.01f, now - began);
             if (said++ < 2) if (Plugin.Details.Value) Plugin.Log.LogInfo($"Rest while paused: over after {now - began:0} s ({(Time.timeScale > 0f ? "the clock runs again" : "a key or the mouse")}): {frames} frame(s) drawn in that time, {frames / lasted:0.#} a second; drawing flat out again.");

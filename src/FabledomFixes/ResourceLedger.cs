@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace FabledomFixes
 {
-    // Log lines only; nothing here changes the game. Jess, 2026-11-30: "there's 20 reserved for workers that no workers
+    // Log lines only; nothing here changes the game. 2026-11-30: "there's 20 reserved for workers that no workers
     // are ever picking up ... normally when it is reserved it goes into parentheses super script and this is not doing
     // that", "there are 20 sitting in a scriptorium that no one can access. It's not just a HUD bug", then "build all the
     // log lines you want, and pull the unproven fix".

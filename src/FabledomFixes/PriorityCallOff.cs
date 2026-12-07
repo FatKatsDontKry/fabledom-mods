@@ -6,7 +6,7 @@ using Nielsen;
 
 namespace FabledomFixes
 {
-    // A laborer called off for priority in the middle of a trip took his load to the wrong site (the base game; Jess's
+    // A laborer called off for priority in the middle of a trip took his load to the wrong site (the base game; a test game's
     // log d80e9c36, 2026-11-23). The Farm was unticked while a guild laborer was fetching 8 wood for it; the task
     // IsAnyPriorityConstructionAvailable answers Success for a laborer whose own site is unticked the moment a ticked one
     // can be worked, he took a spot at the Puppet show with the wood still promised to him, fetched it and carried it
@@ -14,7 +14,7 @@ namespace FabledomFixes
     // returned or lost, and the Farm left counting 8 wood as on its way until the game's "Had to force empty material
     // transit".
     //
-    // The mend, as Jess put it: "in hand finishes and reserved clears".
+    // The mend, as it was put: "in hand finishes and reserved clears".
     //  - With a load in his hands he is not called off: the answer is Failure until he has delivered it.
     //  - With a load only promised to him (reserved at a store, not picked up), he is called off and the promise is let
     //    go cleanly: the store's reserve is cleared, and the amount is taken off the old site's count of what is on its

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FabledomFixes
 {
-    // The hero raised while his body is still sinking (Jess, 2026-12-02, logs 553a03bb and 9dce533b: "what is going on
+    // The hero raised while his body is still sinking (2026-12-02, logs 553a03bb and 9dce533b: "what is going on
     // with my dead hero? the trolls are hitting nothing?"). He lay dead and sinking where he fell; three seconds later he
     // was alive on the same spot, fighting, and unseen.
     //
@@ -17,7 +17,7 @@ namespace FabledomFixes
     // next frame, switched off at its end, alive, and marked sunk; and the mark is saved.
     //
     // LINES ONLY. A first build of this file (2026-12-02) also ended the sinking at a raising and took the mark off at
-    // his fall. Jess had it pulled the same day ("I want to pull the hero rescue? We will leave it out unless the bug is
+    // his fall. It was pulled the same day ("I want to pull the hero rescue? We will leave it out unless the bug is
     // repeatable, but we'll keep the logging"): it happened once, on a raising pressed very quickly, and what the code
     // says above is a reading, not yet seen in a log. Nothing here changes what the game does. The lines say, at his
     // fall, his raising and his sinking's end, what would show that reading right or wrong.

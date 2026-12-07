@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace FabledomFixes
 {
-    // Where a production worker fetches his supplies: the most goods for the walk (Jess, 2026-11-28: "I think I've figured
+    // Where a production worker fetches his supplies: the most goods for the walk (2026-11-28: "I think I've figured
     // out how to make workers suck so much less in this game", his two ranges, then one rule in their place, "build it").
     //
     // The game has two fetch steps. CanFindStorageWithResource (one good, fixed in the step: the mason's, the tailor's,
@@ -24,7 +24,7 @@ namespace FabledomFixes
     // three) over the squares from his workplace to it, by the game's measure of reach, no walk counted shorter than 5
     // squares (so a scrap next door does not beat a load a little further off). Equal, the nearer. In the second step the
     // good counted at a store is the one the game would have him take there (the one his workplace has most room for).
-    // A store marked to be emptied counts twice over in that measure, for both steps (Jess, 2026-11-28: "can we just make
+    // A store marked to be emptied counts twice over in that measure, for both steps (2026-11-28: "can we just make
     // emptying a store have twice as much weight like slop for everyone?"): he walks up to twice as far to help drain
     // it, and never across the town for a scrap. The game put such a store first whatever it held and however far, in
     // the second step only; as first built here it came first within the step's reach.
@@ -34,7 +34,7 @@ namespace FabledomFixes
     // answered here. The reach is put back whatever happens. It replaces the rule of 2026-11-23 (the nearest store in
     // reach with a full load, NearestFullLoad).
     //
-    // Left to the game, as then (Jess, 2026-11-23): the haulers of the general stores (stockpile, granary and town shop
+    // Left to the game, as then (2026-11-23): the haulers of the general stores (stockpile, granary and town shop
     // workers, whose "largest stock first" keeps the fullest producer from clogging), the marketeers, the heads of
     // households and condominiums, the palace keepers, the Inn's and the Cafe's, and the Library.
     [HarmonyPatch]

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FabledomFixes
 {
-    // A locate to anything up on a hill lifted the camera and dropped it (Jess, 2026-11-30: "it does a weird back up and
+    // A locate to anything up on a hill lifted the camera and dropped it (2026-11-30: "it does a weird back up and
     // fall down thing when you locate to something on the higher plane, up on the hills"). The game's own fault: the
     // camera's holder is kept on the ground plane, CameraController.HandleInput writing its height to 0 every frame, but
     // ForcePositionTransition (every locate: a notice's button, the overview's "Go to", a troll camp's, the hero's

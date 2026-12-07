@@ -12,11 +12,11 @@ namespace FabledomFixes
     // autosave, in full"). DataManager.ActivateAutoSave saves every autoSaveInterval seconds of real time whatever the
     // player is doing, and a thing being placed is written as it stands: never set down. Loaded, it is grey where the
     // mouse was, takes its tiles, and nothing finishes or removes it; a chest saved so has lost its goods, a move's
-    // ghost is a grey double, and a building limited in number shuts its own build button (Jess's Chancery, 2026-11-23).
+    // ghost is a grey double, and a building limited in number shuts its own build button (a test game's Chancery, 2026-11-23).
     //
     // (1) An autosave that comes due while a thing is on the mouse is held and written the moment the placement ends.
     //     "On the mouse" is PlacementManager.active alone: a single thing (a building, a chest, a move's ghost). The
-    //     road and wall tool and the area tool hold nothing (Jess, 2026-11-23: "there's no way that having the road
+    //     road and wall tool and the area tool hold nothing (2026-11-23: "there's no way that having the road
     //     tool on your mouse messes up a normal autosave"): the area tool has nothing in the world until the mouse is
     //     let go, the line tool one pooled piece and, between its two clicks, the preview; a tool that is up for long
     //     stretches must not keep the autosave away for the sake of one tile, and the list below will show such a
@@ -25,7 +25,7 @@ namespace FabledomFixes
     //     put down (PlaceObject ends the placement unless the place-several key is held or the thing repeats by its
     //     data), and a held autosave is written in that gap.
     // (2) After a load, every thing that came out of the save never set down is LISTED. Nothing is removed yet: a log
-    //     has to show first that the list holds nothing but such leftovers (Jess, 2026-11-23: "sure, do 1 and 2").
+    //     has to show first that the list holds nothing but such leftovers (2026-11-23: "sure, do 1 and 2").
     //     Since 2026-11-24 the road and wall tool's own pieces among them ARE taken away, and what they hid is shown
     //     (below, at the list): the tile the list was to show did come out of a save, and it left holes in his roads.
     internal static class PlacingSaves
@@ -110,7 +110,7 @@ namespace FabledomFixes
             try { UIManager.Instance.autoSaveContainer.SetActive(false); } catch { }
         }
 
-        // (1b) Nothing is hidden in a save (2026-11-24; Jess, log 0a1c3b43 and two pictures of roads with gaps after a
+        // (1b) Nothing is hidden in a save (2026-11-24; the author, log 0a1c3b43 and two pictures of roads with gaps after a
         // load: "a section of road, I know was there ... is missing!"). A piece being placed hides the things under it
         // that may be built over, a road tile among them (Placeable.PlacementMove -> Overwritable.Hide, which switches
         // off the objects that carry the thing's meshes). The road and wall tool is not held back from an autosave (it
@@ -212,7 +212,7 @@ namespace FabledomFixes
                 // written: a piece being placed hides the things under it that may be built over (Placeable.PlacementMove ->
                 // HideOverwritableRenderers), saves their names (savedHiddenGuids) and hides them again at the load
                 // (SetReferences -> HideOnLoad). Nothing ever shows them again, since the piece is neither placed nor
-                // cancelled: a stretch of road, a tree, standing there unseen. Jess, 2026-11-24, log 0a1c3b43, with two
+                // cancelled: a stretch of road, a tree, standing there unseen. 2026-11-24, log 0a1c3b43, with two
                 // pictures of roads with gaps: "a section of road, I know was there, cause I don't build roads with holes...
                 // is missing!"; that load lists three such pieces. Each is cancelled the game's own way: what it hid is
                 // shown, and the piece goes back to the pool. (Buildings and chests found so are still only listed.)

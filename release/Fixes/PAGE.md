@@ -8,7 +8,7 @@ Three mods in one download, each its own DLL with its own config, so you can run
 
 **Letters is no longer in this download.** If you have `FabledomLetters.dll` from 0.5.1, it still works beside these three; keep it or delete it.
 
-Works on existing saves. Made and tested by one person; please report anything odd at https://github.com/FatKatsDontKry/fabledom-mods/issues with your `BepInEx/LogOutput.log` attached (set `[Logs] Details = true` first if you can).
+Works on existing saves. Designed and play-tested by one person; the code is written with Claude, Anthropic's AI, in Claude Code. Please report anything odd at https://github.com/FatKatsDontKry/fabledom-mods/issues with your `BepInEx/LogOutput.log` attached (set `[Logs] Details = true` first if you can).
 
 **Requires** BepInEx 5 (x64, 5.4.x). **Install:** unzip into `Fabledom/BepInEx/plugins/`. Full instructions, what every config line does, and known things are in the README inside the zip.
 

@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace FabledomFixes
 {
-    // Marketplace: an Empty toggle per slot (Jess, 2026-10-24). The Marketplace has four slots, each a dropdown choosing the
+    // Marketplace: an Empty toggle per slot (2026-10-24). The Marketplace has four slots, each a dropdown choosing the
     // good it holds, and no way to empty one: changing a slot's good deletes whatever the slot held (Market.AlterActiveCapacity
     // removes the capacity, and Storage.RemoveCapacityFromList removes the stock with it, out of the kingdom's totals), and so
     // does losing a marketeer. The Granary, the Stockpile and the Town shop have an "Empty storage" toggle; this gives each
@@ -83,7 +83,7 @@ namespace FabledomFixes
         }
 
         // --- dismissing a marketeer takes their slot's good, not the last slot's ------------------------------------
-        // The game numbers the slots by the worker count: dismiss anyone and slot N goes, whatever it holds (Jess, 2026-10-24:
+        // The game numbers the slots by the worker count: dismiss anyone and slot N goes, whatever it holds (2026-10-24:
         // "it always fires the last person and the fourth good on the list is what is eliminated"). The marketeers' portraits
         // and the overview menu both dismiss through Worker.QuitProfession, so before the game acts, the dismissed worker's
         // slot (their position among the workers) is swapped into the last slot, and the game's removal takes that good.
@@ -226,7 +226,7 @@ namespace FabledomFixes
                     var source = Resources.FindObjectsOfTypeAll<EmptyStorage>().FirstOrDefault(e => e != null && EmptyToggle(e) != null);
                     template = source != null ? EmptyToggle(source) : null;
                     // The toggle is a circle; its "Empty storage" label and the tooltip sit beside it on the row the EmptyStorage
-                    // component owns (Jess's screenshots, 2026-10-24: the first build copied the circle alone). Copy the row when it
+                    // component owns (screenshots, 2026-10-24: the first build copied the circle alone). Copy the row when it
                     // is just that, one toggle and its label, so the label reads in the game's own words and language.
                     var row = source != null ? source.gameObject : null;
                     if (row != null && row.GetComponentsInChildren<Toggle>(true).Length == 1 && row.GetComponentsInChildren<CustomDropDown>(true).Length == 0 && row.GetComponentsInChildren<TMP_Text>(true).Length <= 2)
@@ -240,18 +240,18 @@ namespace FabledomFixes
                     var dd = tr.Field("dropDown" + (i + 1)).GetValue<CustomDropDown>();
                     if (dd == null) continue;
                     // on the dropdown's own line, as its child at the right end beside the arrow, so the panel grows no rows
-                    // (Jess, 2026-10-24: "the marketplace menu is getting really long")
+                    // (2026-10-24: "the marketplace menu is getting really long")
                     var go = UnityEngine.Object.Instantiate(templateRow != null ? templateRow : template.gameObject, dd.transform);
                     go.name = "Fab empty slot " + (i + 1);
                     // The row copied is a slot of a store's window, which the game switches off while that window shows a
                     // site or a building not yet set down (SlotComponent.Hide), and a copy is made as its original stands.
-                    // Jess, 2026-12-03: both Marketplaces without their boxes in a session whose log has "added (4 of 4)",
+                    // 2026-12-03: both Marketplaces without their boxes in a session whose log has "added (4 of 4)",
                     // and with them again after a reload. A reading; the line below says when the row was off.
                     if (!go.activeSelf) { rowWasOff = true; go.SetActive(true); }
                     var t = go.GetComponent<Toggle>() ?? go.GetComponentInChildren<Toggle>(true);
                     if (t == null) { UnityEngine.Object.Destroy(go); continue; }
                     // The toggle's event carries the game's own wiring: the call into EmptyStorage, which the clone must not make,
-                    // and the call that draws the check mark (Jess, 2026-10-24: replacing the whole event lost the mark). Switch off
+                    // and the call that draws the check mark (2026-10-24: replacing the whole event lost the mark). Switch off
                     // only the EmptyStorage calls, then drop the component.
                     var ev = t.onValueChanged;
                     for (int k = 0; k < ev.GetPersistentEventCount(); k++)

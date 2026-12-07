@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace FabledomSickness
 {
-    // Diagnostic (Jess, 2026-10-18): Henry Myers died of sickness after 30 days while the hospital had free beds, and
+    // Diagnostic (2026-10-18): Henry Myers died of sickness after 30 days while the hospital had free beds, and
     // the daily line showed two sick fablings "without" a bed for weeks. The game's sick branch retries the hospital
     // every loop, so a fabling that never arrives is one that cannot: no path, stuck inside, under the map, on a
     // mission. One line a day per sick fabling without a bed, with what might explain it.

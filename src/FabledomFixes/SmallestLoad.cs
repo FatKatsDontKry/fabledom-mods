@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FabledomFixes
 {
-    // A laborer's smallest load (Jess, 2026-11-23: "can we make a laborers smallest load 3, except if the site requires
+    // A laborer's smallest load (2026-11-23: "can we make a laborers smallest load 3, except if the site requires
     // less than 3 to finish please?").
     //
     // The game looks for a store holding a full load of a material the site lacks and, finding none, takes a store that
@@ -101,7 +101,7 @@ namespace FabledomFixes
         // A laborer's load of a material: the game's own sum (ResourceData.GetCarryCapacity: the weight's base, the
         // profession's share, the hero's presence). Until 2026-12-04 it was also cut to the size of his own hands-store
         // (worker.storage), which the game uses only to size its search for a store (CanFindMaterialSource.FindStorage)
-        // and never at the pick-up (GetResourceToPickup): Jess, with a hero of level 19, saw laborers take 5 iron for a
+        // and never at the pick-up (GetResourceToPickup): a tester, with a hero of level 19, saw laborers take 5 iron for a
         // site lacking 75 where a blacksmith fetched 15. Proven in log 5d1e18e2: the hands-store is sized 5 for every good, and
         // with the cut gone a hut's laborer took 15 iron and 29 wool, a guild's 29 and 58 (hero level 19).
         private static int Carry(Worker w, string key)

@@ -2,7 +2,7 @@
 
 Three Fabledom mods in one download: bug fixes and late-game performance for the base game, and two optional extras, Performance and Sickness. Each is its own DLL with its own config, so you can run any of them without the others. An extra works as soon as its DLL is in the folder; leave the DLL out if you don't want it.
 
-By FatKatsDontKry (github.com/FatKatsDontKry). Fixes 0.6.0, Performance 0.5.0, Sickness 0.1.1. Made and tested by one person; see "Before you install" below.
+By FatKatsDontKry (github.com/FatKatsDontKry). Fixes 0.6.0, Performance 0.5.0, Sickness 0.1.1. Designed and play-tested by one person; the code is written with Claude, Anthropic's AI, in Claude Code. See "Before you install" below.
 
 ## New since 0.5.1
 
@@ -85,7 +85,7 @@ It works as soon as `FabledomSickness.dll` is in `plugins`. Leave the DLL out if
 
 ## Before you install
 
-These mods were built and tested by one person, on their own saves, over several long games. They have not been through every situation the game can produce, and the Fixes change things deep in the game's hauling, housing and simulation code. If something looks wrong, a fabling stuck, goods vanishing, an error in `BepInEx/LogOutput.log`, please set `[Logs] Details = true`, play until it happens again if you can, and report it at https://github.com/FatKatsDontKry/fabledom-mods/issues with the log attached and what you were doing. That is how it gets fixed.
+These mods were designed and tested by one person, on their own saves, over several long games. They have not been through every situation the game can produce, and the Fixes change things deep in the game's hauling, housing and simulation code. If something looks wrong, a fabling stuck, goods vanishing, an error in `BepInEx/LogOutput.log`, please set `[Logs] Details = true`, play until it happens again if you can, and report it at https://github.com/FatKatsDontKry/fabledom-mods/issues with the log attached and what you were doing. That is how it gets fixed.
 
 **Removing the mods.** They keep their own data out of your save file where they can, and a save made with them loads without them.
 

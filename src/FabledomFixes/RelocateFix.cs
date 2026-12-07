@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FabledomFixes
 {
-    // Moving a house could not be finished (Jess, 2026-11-11: "now I can't relocate a mage tower...."). The placement
+    // Moving a house could not be finished (2026-11-11: "now I can't relocate a mage tower...."). The placement
     // tooltip of a house (anything with ShowDesirabilityOverlay: housing and housing hubs, the Barracks among them) lists
     // the desirability the building expects from PlacementManager.latestPlacementData, which only BeginPlacement sets;
     // InitiateRelocation never does. With nothing placed since the load it is null, PlacementTooltip.UpdateSlots throws

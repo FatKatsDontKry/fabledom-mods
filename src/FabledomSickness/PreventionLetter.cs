@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace FabledomSickness
 {
-    // The Hospital letter (Jess, 2026-10-18; fabledom-mods.md, "Sickness scaling with population"). With scaling on,
+    // The Hospital letter (2026-10-18; fabledom-mods.md, "Sickness scaling with population"). With scaling on,
     // the game's own "Building a hospital" letter (the advisors' Spring 1 quest, Town to Big town, never in tutorial
     // games) is switched off, and "An ounce of prevention" comes instead the first time a fabling falls ill while no
     // Hospital stands or is being built, in every game. Tutorial off: it carries its own quest, build a Hospital in

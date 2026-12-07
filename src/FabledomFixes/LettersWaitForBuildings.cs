@@ -5,7 +5,7 @@ using Nielsen;
 
 namespace FabledomFixes
 {
-    // A letter that asks for a building waits until the building stands finished (Jess, 2026-12-07: "I just got feeling
+    // A letter that asks for a building waits until the building stands finished (2026-12-07: "I just got feeling
     // adventurous before my embassy was done.... Is that right?", then "build").
     //
     // The game's test for a letter that needs so many of a building (WorldEventData.hasMinStructure, minStructure,

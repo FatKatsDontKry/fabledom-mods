@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace FabledomFixes
 {
-    // Priority keeps its materials (Jess, 2026-11-23: "can we make it so that laborers won't take limited rss to
+    // Priority keeps its materials (2026-11-23: "can we make it so that laborers won't take limited rss to
     // unprioritized buildings?"; the rule as agreed: "you have designed it just right").
     //
     // The game's priority box only orders the laborers' choice of site (CanFindConstruction: the nearest ticked site

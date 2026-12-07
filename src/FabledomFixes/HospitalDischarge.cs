@@ -8,7 +8,7 @@ namespace FabledomFixes
     // parked in the treatment wait. The game discharges on its own (a doctor dismissed drops the capacity, and the
     // surplus patients are removed from the end of the list; closing the building removes them all) but never sends
     // anyone back out, so the discharged keep "treated" days frozen while "sick" days count to the death at 30, with
-    // free beds in the next hospital. Jess, 2026-10-25: four commoners died this way after a hospital was moved; the
+    // free beds in the next hospital. 2026-10-25: four commoners died this way after a hospital was moved; the
     // same shape as Henry Myers on 2026-10-18.
     //
     // After every discharge of a still-sick patient: outside, idle, and the tree restarted from the root, where the

@@ -69,7 +69,7 @@ namespace FabledomFixes
             // BepInEx writes the whole config file at every Bind unless told not to (its ConfigFile.Bind ends
             // "if (SaveOnConfigSet) Save();", and a stored value unlike the default writes it once more), so a plugin's
             // file was written once and more for every setting it has, at every start: longer with each setting added
-            // (Jess, 2026-11-24: "The BepInEx load time is getting longer and longer"). The writing is held while the
+            // (2026-11-24: "The BepInEx load time is getting longer and longer"). The writing is held while the
             // settings are declared, the file is written once after them, and the writing is switched on again, so a
             // value set while the game runs is saved as before. The times go to the log.
             var startClock = System.Diagnostics.Stopwatch.StartNew();
@@ -318,7 +318,7 @@ namespace FabledomFixes
             if (StatsEverySeconds.Value <= 0 || UnityEngine.Time.realtimeSinceStartup < nextStats) return;
             nextStats = UnityEngine.Time.realtimeSinceStartup + StatsEverySeconds.Value;
             try { var bm = BehaviorDesigner.Runtime.BehaviorManager.instance; if (bm == null || Nielsen.Worker.Instances == null || Nielsen.Worker.Instances.Count == 0) return; } catch { }   // the menu, or a save still loading: no fablings, nothing to report (seventeen pairs of empty lines in the log of 2026-11-16)
-            if (UnityEngine.Time.timeScale <= 0f) return;   // paused: nothing moved, nothing to report (Jess, 2026-11-08: "if I leave the game paused, the log gets really long")
+            if (UnityEngine.Time.timeScale <= 0f) return;   // paused: nothing moved, nothing to report (2026-11-08: "if I leave the game paused, the log gets really long")
             try { FabledomTreeBudget.TreeBudget.LogStats(StatsEverySeconds.Value); FabledomTreeBudget.Dormant.LogStats(); string boats = Boats.Status(); if (boats != boatsSaid) { boatsSaid = boats; Log.LogInfo("[" + boats + "]"); } }
             catch (System.Exception ex) { Log.LogWarning("[treebudget] stats: " + ex.Message); }
         }

@@ -12,7 +12,7 @@ namespace FabledomFixes
     // good. Seen by the ledger, log cd560084 (2026-12-01): "coal ... 5 in all: promised at Stockpile lot - boxes, which
     // gives it out (the count told)" and "5 in all: a promise ended at Stockpile lot - boxes ... (the count not told),
     // called by Storage.ClearReserve < Worker.ClearResourceReservations < Eat.OnUpdate"; with a spy job's 20 the coal's
-    // gap of 25. Jess, 2026-11-30: "there are 20 sitting in a scriptorium that no one can access. It's not just a HUD bug".
+    // gap of 25. 2026-11-30: "there are 20 sitting in a scriptorium that no one can access. It's not just a HUD bug".
     //
     // The mend: just before the game's own step, the count is given back what it was told of and will not get back: the
     // whole of a promise of goods that are not food, and all but the one unit eaten of a promise of food (the game eats
