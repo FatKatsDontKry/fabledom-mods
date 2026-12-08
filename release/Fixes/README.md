@@ -1,8 +1,16 @@
-# Fabledom Fixes
+# Royal Repairs
+
+*Fabledom Fixes until 0.6.0: the same mod under its new name.*
 
 Three Fabledom mods in one download: bug fixes and late-game performance for the base game, and two optional extras, Performance and Sickness. Each is its own DLL with its own config, so you can run any of them without the others. An extra works as soon as its DLL is in the folder; leave the DLL out if you don't want it.
 
-By FatKatsDontKry (github.com/FatKatsDontKry). Fixes 0.6.0, Performance 0.5.0, Sickness 0.1.1. Designed and play-tested by one person; the code is written with Claude, Anthropic's AI, in Claude Code. See "Before you install" below.
+By FatKatsDontKry (github.com/FatKatsDontKry). Royal Repairs 0.6.1, Performance 0.5.0, Sickness 0.1.1. Designed and play-tested by one person; the code is written with Claude, Anthropic's AI, in Claude Code. See "Before you install" below.
+
+## New in 0.6.1: the name, and a top bar that is right after a load
+
+Fabledom Fixes is Royal Repairs now, and its file is `RoyalRepairs.dll`. **If you have `FabledomFixes.dll` in `BepInEx/plugins`, delete it:** it is the same plugin under its old file name. Left there, BepInEx skips it with a warning and loads Royal Repairs, so nothing breaks; there is just no reason to keep it. Your settings are kept; the config file is still `fab.fabledomfixes.cfg`.
+
+One fix is new: **the top bar's count after a load.** When a save was loaded, the game counted goods already promised to workers into the bar, and kept them there for the whole session after they were fetched: the bar showed more than the stores held until the next load. The count now starts a loaded game the way the game keeps it in play, as free stock.
 
 ## New since 0.5.1
 
@@ -21,7 +29,8 @@ If you are updating, this is what changed. Everything new is on unless it says o
 - **The autosave waits while you are placing something** (`HoldAutosaveWhilePlacing`). An autosave that came due with a building or a chest on the mouse saved it as it stood, never set down; loaded, it was a grey ghost that nothing could finish or remove. The save is now written the moment the placement ends.
 - **Letters wait for the finished building** (`LettersWaitForFinishedBuildings`). A letter that asks for a building (Feeling adventurous and its Embassy, some three dozen in all) came as soon as the building site was placed, deadline and all. It now comes once the building stands finished.
 - **The kingdom's count stays right.** A worker who broke off a fetch to eat left his load lying in the store and missing from the kingdom's count for good; so did a fabling put to sleep by the dormancy below. Both give the count back what they held.
-- **The top bar says what is free** (`PromisedInTooltip`). A resource's tooltip adds how much of it is reserved for workers already on their way and how much is free, which is the number the game checks a cost against.
+- **The top bar is right after a load.** The game counted goods promised to workers into the bar when a save was loaded and never took them out again, so the bar showed more than the stores held for the rest of the session. A loaded game now starts with the bar at free stock, as the game keeps it in play.
+- **The top bar says what is on its way** (`PromisedInTooltip`). A resource's tooltip adds how much of it is reserved for workers already fetching it, beside the free stock the bar shows.
 - **Locating something on a hill** no longer lifts the camera and drops it.
 - **Fixed since 0.5.1 in things 0.5.1 already had:** the housing fix no longer "moves" a fabling into the same full house at every sweep; a fabling set back on the ground by the fall guard is no longer set down under it; a farm's fields and other attachments are confirmed again after the game kills something that is already gone (0.5.1 threw an error there); Performance's spaced-out ground check no longer carries a walker under the ground between checks.
 - **Performance: a rest while paused** (`[Rest while paused] Enabled`). The game draws flat out while paused. After 5 seconds paused with nothing pressed or moved, or with its window not in front, it now draws 10 frames a second until you touch a key or the mouse.
@@ -41,7 +50,7 @@ If you are updating, this is what changed. Everything new is on unless it says o
 
 **If you have `FabledomLetters.dll` from the older download:** it is no longer part of this download and is not updated. The copy you have keeps working beside these three; keep it if you like what it does, or delete it. Letters already answered stay answered either way.
 
-## Fabledom Fixes
+## Royal Repairs
 
 Bug fixes for things the base game gets wrong, mostly in large kingdoms. Every fix can be switched off in `fab.fabledomfixes.cfg`.
 
@@ -90,10 +99,10 @@ These mods were designed and tested by one person, on their own saves, over seve
 ## Installing
 
 1. Install BepInEx 5 for Fabledom (the 64-bit x64 build), run the game once, and close it.
-2. Copy `FabledomFixes.dll` into `Fabledom/BepInEx/plugins/`. `FabledomPerformance.dll` and `FabledomSickness.dll` go in the same folder if you want them.
-3. Start the game. The config files (`fab.fabledomfixes.cfg`, and one each for Performance and Sickness) are written in `BepInEx/config/` on the first run. To check they loaded, look near the top of `Fabledom/BepInEx/LogOutput.log` for a line beginning `Loading [Fabledom Fixes 0.6.0`.
+2. Copy `RoyalRepairs.dll` into `Fabledom/BepInEx/plugins/`. `FabledomPerformance.dll` and `FabledomSickness.dll` go in the same folder if you want them.
+3. Start the game. The config files (`fab.fabledomfixes.cfg`, and one each for Performance and Sickness) are written in `BepInEx/config/` on the first run. To check they loaded, look near the top of `Fabledom/BepInEx/LogOutput.log` for a line beginning `Loading [Royal Repairs 0.6.1`.
 
-**Updating** is step 2 again, over the old files. A saved config keeps its values; "New since 0.5.1" above says which lines to look at.
+**Updating** is step 2 again, over the old files; coming from 0.6.0 or earlier, delete `FabledomFixes.dll` as well. A saved config keeps its values; "New since 0.5.1" above says which lines to look at.
 
 **Uninstalling** is deleting the DLLs you copied in (and their config files, if you like). See "Removing the mods" above for what happens to a save.
 
@@ -101,7 +110,7 @@ These mods were designed and tested by one person, on their own saves, over seve
 
 | File                       | What                                                                 |
 | -------------------------- | -------------------------------------------------------------------- |
-| `FabledomFixes.dll`        | the bug fixes and the late-game performance work                     |
+| `RoyalRepairs.dll`         | the bug fixes and the late-game performance work                     |
 | `FabledomPerformance.dll`  | extra frame time for large kingdoms; works once installed            |
 | `FabledomSickness.dll`     | sickness that scales with population; works once installed           |
 | `README.md`                | this file                                                            |

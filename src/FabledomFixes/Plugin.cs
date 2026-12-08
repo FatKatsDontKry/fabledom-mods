@@ -9,8 +9,8 @@ namespace FabledomFixes
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "fab.fabledomfixes";
-        public const string Name = "Fabledom Fixes";
-        public const string Version = "0.6.0";
+        public const string Name = "Royal Repairs";   // "Fabledom Fixes" until 0.6.0; the id above and the config file keep the old name
+        public const string Version = "0.6.1";
 
         internal static ManualLogSource Log;
         internal static Plugin Instance;
@@ -116,8 +116,8 @@ namespace FabledomFixes
                 "The game's priority only orders which site a laborer picks; the others still carry off the same planks. With nothing prioritised nothing changes.");
 
             PromisedInTooltip = Config.Bind("Fixes", "PromisedInTooltip", true,
-                "The top bar's tooltip for a resource says how much of it is promised to workers on their way to fetch it and how much is free: " +
-                "the game's checks for a mission, a letter or a cost ask what is free, the bar shows the whole stock.");
+                "The top bar's tooltip for a resource says how much of it is promised to workers on their way to fetch it, beside the free stock the bar shows " +
+                "and the game's checks for a mission, a letter or a cost ask.");
             MarketEmptyToggles = Config.Bind("Fixes", "MarketplaceEmptyToggles", true,
                 "An Empty toggle under each Marketplace slot's dropdown, like the Granary's and the Town shop's Empty storage toggle. While a " +
                 "slot's good is being emptied the marketeer stops restocking it and the granary and stockpile workers haul it out, that good " +
@@ -244,6 +244,7 @@ namespace FabledomFixes
                 if (Details.Value) Log.LogInfo("Fall guard applied.");
             }
             harmony.PatchAll(typeof(HeroRaise));   // log lines only, no switch: the hero's fall, his raising and his sinking's end
+            harmony.PatchAll(typeof(PromisedGhost));   // no switch: the game's own count, set right once at each load (2026-12-08)
             harmony.PatchAll(typeof(PromiseLeaks));   // no switch: the game's count kept right where a worker breaks off a fetch to eat
             if (Ledger.Value) { harmony.PatchAll(typeof(ResourceLedger)); Log.LogInfo("[ledger] The resource ledger is on ([Logs] ResourceLedger): a stack trace at every change of a store and of the kingdom's count. It slows the game; switch it off when the hunt is over."); }   // a hunt's tool, off unless asked for (2026-12-07): who changes the kingdom's count of a resource, and where it parts from the stores
             if (Fix(PromisedInTooltip))

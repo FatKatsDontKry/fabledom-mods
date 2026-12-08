@@ -8,7 +8,7 @@ The download is on the [Releases](https://github.com/FatKatsDontKry/fabledom-mod
 
 | Download | What |
 | --- | --- |
-| **Fabledom Fixes** | Three mods in one zip, each its own DLL: bug fixes for large kingdoms and the Marketplace with the late-game performance work, and two optional extras that work once installed (Performance, and Sickness, which makes sickness scale with population). |
+| **Royal Repairs** (Fabledom Fixes until 0.6.0) | Three mods in one zip, each its own DLL: bug fixes for large kingdoms and the Marketplace with the late-game performance work, and two optional extras that work once installed (Performance, and Sickness, which makes sickness scale with population). |
 
 **These are early versions (0.x)** and change things deep in the game's hauling, housing and simulation code: keep a backup of your saves. The family letters (`FabledomLetters.dll`) and Luxuries: Food and Finery were offered here until 0.5.1 and are no longer; a copy you already have keeps working.
 
@@ -52,6 +52,6 @@ For developers; players need none of this.
 dotnet build src/FabledomFixes/FabledomFixes.csproj -c Release
 ```
 
-Performance copies its DLL into `BepInEx/plugins` after the build, so close the game first. `FabledomFixes` and `FabledomSickness` park theirs in `BepInEx/plugins-off` instead; copy them into `plugins` by hand with the game closed.
+Performance copies its DLL into `BepInEx/plugins` after the build, so close the game first. `FabledomFixes` (its file is `RoyalRepairs.dll`) and `FabledomSickness` park theirs in `BepInEx/plugins-off` instead; copy them into `plugins` by hand with the game closed.
 
 4. Package the download: `python tools/package_release.py fixes`. The script refuses to zip a DLL that differs from its last build.

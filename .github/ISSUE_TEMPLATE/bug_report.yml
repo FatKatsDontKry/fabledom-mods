@@ -13,7 +13,7 @@ body:
       label: Mod
       description: Which DLL, if you know.
       options:
-        - Fixes (FabledomFixes)
+        - Royal Repairs (RoyalRepairs.dll; FabledomFixes.dll before 0.6.1)
         - Performance (FabledomPerformance)
         - Sickness (FabledomSickness)
         - Letters (FabledomLetters, from an older download)
@@ -24,8 +24,8 @@ body:
     id: mod_version
     attributes:
       label: Mod version
-      description: From the zip's name, or the `Loading [Fabledom ...` line near the top of the log.
-      placeholder: "0.6.0"
+      description: From the zip's name, or the `Loading [Royal Repairs ...` line near the top of the log (`Loading [Fabledom ...` for the others).
+      placeholder: "0.6.1"
     validations:
       required: true
   - type: input
